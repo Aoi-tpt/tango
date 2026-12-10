@@ -1,9 +1,9 @@
 // オフラインでも開けるようにアプリ本体をキャッシュする
 // 更新を配信するときは VERSION を上げる
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE = 'tangocho-' + VERSION;
 const FONT_CACHE = 'tangocho-fonts';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sync.js', 'firebase-config.js', 'privacy.html', 'manifest.webmanifest',
                'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -21,7 +21,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const host = new URL(e.request.url).hostname;
   // 書体（Google Fonts）は一度読んだら端末に置いておき、圏外でも同じ見た目にする
-  if (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com') {
+  // 同期のしくみ（Firebase）の本体も端末に置いておき、圏外でも起動できるようにする
+  const firebaseLib = host === 'www.gstatic.com' && new URL(e.request.url).pathname.startsWith('/firebasejs/');
+  if (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com' || firebaseLib) {
     e.respondWith(caches.open(FONT_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => {
       if (res.ok || res.type === 'opaque') c.put(e.request, res.clone());
       return res;

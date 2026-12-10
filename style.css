@@ -561,3 +561,37 @@ details.fold[open] summary { margin-bottom: 12px; }
 .ask-box textarea { padding-right: 12px; }
 .ask-go { height: auto; min-height: 48px; padding: 0 14px; flex-direction: column; gap: 2px; font-size: calc(12px * var(--fs)); letter-spacing: .08em; }
 .ask-go svg { width: 18px; height: 18px; }
+/* ===== アカウント・同期 ===== */
+.cl-panel { display: grid; gap: 10px; }
+.cl-panel .note { margin: 0; }
+.cl-panel a, .welcome a { color: var(--accent-text); }
+.g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; background: var(--surface); }
+.g-btn svg { width: 18px; height: 18px; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--sub); font-size: calc(12px * var(--fs)); }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
+.cl-form { display: grid; gap: 8px; }
+.cl-form input {
+  width: 100%; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+  padding: 10px 12px; font-size: max(16px, calc(16px * var(--fs))); outline: none; color: var(--text);
+}
+.cl-form input:focus { border-color: var(--accent-text); }
+.linkbtn { justify-self: center; color: var(--accent-text); font-size: calc(13px * var(--fs)); padding: 4px 8px; text-decoration: underline; text-underline-offset: 3px; }
+.acct { display: flex; align-items: center; gap: 12px; }
+.acct img, .acct-ph { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+.acct-ph { display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; text-transform: uppercase; }
+.acct div { display: grid; min-width: 0; }
+.acct b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct span { color: var(--sub); font-size: calc(12.5px * var(--fs)); overflow: hidden; text-overflow: ellipsis; }
+.cl-status { margin: 0; font-size: calc(13px * var(--fs)); display: flex; align-items: center; gap: 8px; }
+.cl-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sub); flex-shrink: 0; }
+.cl-status[data-st="ok"]::before { background: var(--ok); }
+.cl-status[data-st="syncing"]::before { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.cl-status[data-st="error"] { color: var(--danger); }
+.cl-status[data-st="error"]::before { background: var(--danger); }
+
+/* ===== はじめての案内 ===== */
+.welcome { display: grid; gap: 12px; padding-bottom: 8px; }
+.welcome ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.7; font-size: calc(14px * var(--fs)); }
+.welcome .note { margin: 0; }
+.welcome-q { margin: 4px 0 0; font-weight: 700; font-size: calc(14px * var(--fs)); }
+.welcome .row-btns .btn { flex: 1; }

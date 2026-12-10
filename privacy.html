@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>プライバシーポリシー｜Word Dictionary</title>
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <style>
+    :root { color-scheme: light dark; --bg: #f3efe7; --card: #fffdf8; --text: #2b2a28; --sub: #77706a; --line: #e2dbcf; --accent: #8a7a6a; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #23211f; --card: #2c2a27; --text: #ece7df; --sub: #a8a097; --line: #3d3a36; --accent: #c4b29f; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Zen Kaku Gothic New", system-ui, sans-serif; line-height: 1.8; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 18px calc(40px + env(safe-area-inset-bottom)); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 18px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 24px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--accent); color: var(--accent); }
+    p, li { font-size: 14px; }
+    ul { padding-left: 1.3em; margin: 6px 0; }
+    .date { color: var(--sub); font-size: 12px; margin: 0; }
+    a { color: var(--accent); }
+    .back { display: inline-block; margin-bottom: 14px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back" href="./#/settings">‹ アプリに戻る</a>
+  <div class="card">
+    <h1>プライバシーポリシー</h1>
+    <p class="date">制定日：2026年12月10日</p>
+
+    <p>「Word Dictionary」（以下「本アプリ」）は、利用者の情報を次のとおり扱います。</p>
+
+    <h2>1. 集める情報</h2>
+    <ul>
+      <li><b>ログインしない場合：</b>単語・項目・設定は、利用者の端末の中（ブラウザ）だけに保存されます。運営者が見ることはできません。</li>
+      <li><b>ログインした場合：</b>次の情報を、Google が提供する Firebase（Authentication と Cloud Firestore）に保存します。
+        <ul>
+          <li>アカウントの情報：メールアドレス、（Google でログインした場合）表示名とプロフィール画像</li>
+          <li>利用者が入れた単語・項目・設定</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h2>2. 使いみち</h2>
+    <p>集めた情報は、ログインと、利用者の端末どうしでデータを同期するためだけに使います。広告や、ほかの目的には使いません。本アプリは、アクセス解析や広告のしくみを使っていません。</p>
+
+    <h2>3. 外部のサービスに送る情報</h2>
+    <ul>
+      <li><b>Firebase（Google）：</b>ログインと同期のため、上の情報を送ります。データは Google のサーバーに保存されます。</li>
+      <li><b>翻訳サービス MyMemory・Wikipedia：</b>「単語の自動入力」を使ったとき、入れた単語だけを送って、訳や意味を調べます。アカウントの情報は送りません。設定でオフにできます。</li>
+      <li><b>Google Fonts：</b>文字の書体を読み込むために利用します。</li>
+    </ul>
+    <p>法令にもとづく場合をのぞき、利用者の情報を第三者に渡したり売ったりすることはありません。</p>
+
+    <h2>4. 守るためのしくみ</h2>
+    <p>クラウドのデータは、ログインした本人だけが読み書きできるように設定しています。運営者を含むほかの利用者が、アプリから他人のデータを見ることはできません。</p>
+
+    <h2>5. データの削除</h2>
+    <ul>
+      <li>設定の「アカウント・同期」→「アカウントを削除」で、クラウドに保存したデータとアカウントを、利用者自身ですべて消せます。</li>
+      <li>端末の中のデータは、ブラウザのサイトデータを消すか、ホーム画面のアイコンを削除すると消えます。</li>
+    </ul>
+
+    <h2>6. このポリシーの変更</h2>
+    <p>内容を変えるときは、このページでお知らせします。</p>
+
+    <h2>7. お問い合わせ</h2>
+    <p>本アプリについてのお問い合わせは、<a href="https://github.com/Aoi-tpt/tango/issues" rel="noopener">GitHub の Issues</a> からお願いします。</p>
+  </div>
+</main>
+</body>
+</html>

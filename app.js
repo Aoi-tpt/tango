@@ -181,6 +181,7 @@ function load() {
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
   catch (e) { toast('保存に失敗しました（容量不足の可能性）'); }
+  if (typeof cloudChanged === 'function') cloudChanged(); // ログイン中はクラウドにも送る（sync.js）
 }
 const folderById = id => db.folders.find(f => f.id === id);
 
@@ -1287,13 +1288,15 @@ function renderSettings() {
         </div>
         <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>`)}
 
+      ${fold('acct', 'アカウント・同期', cloudSummary(), `<div class="cl-panel">${cloudPanel()}</div>`)}
+
       ${fold('data', 'データのバックアップ', '保存・復元', `
         <div class="row-btns">
           <button class="btn" id="export">バックアップを保存</button>
           <button class="btn" id="import">バックアップから復元</button>
         </div>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
-        <p class="note">単語はこのiPhoneの中だけに保存されます。機種変更の前などに「バックアップを保存」でファイルに書き出しておくと安心です。</p>`)}
+        <p class="note">${cloud.user ? 'ログイン中は、単語がクラウドにも保存されています。念のため、ときどき「バックアップを保存」でファイルに書き出しておくと安心です。' : 'ログインしていない間、単語はこの端末の中だけに保存されます。機種変更の前などに「バックアップを保存」でファイルに書き出しておくと安心です。'}</p>`)}
     </main>`;
 
   const update = patch => { Object.assign(s, patch); save(); applyTheme(); renderSettings(); };
@@ -1329,6 +1332,7 @@ function renderSettings() {
   const file = app.querySelector('#import-file');
   app.querySelector('#import').onclick = () => file.click();
   file.onchange = () => importData(file.files[0]);
+  bindCloudPanel(app.querySelector('.cl-panel'));
   measureHead();
 }
 
@@ -1355,7 +1359,7 @@ function importData(file) {
       const d = JSON.parse(r.result);
       if (!d || !Array.isArray(d.folders)) throw new Error('bad');
       const n = d.folders.reduce((s, f) => s + (f.words || []).length, 0);
-      if (!confirm(`バックアップ（${d.folders.length}項目・${n}語）で今のデータを置き換えます。よろしいですか？`)) return;
+      if (!confirm(`バックアップ（${d.folders.length}項目・${n}語）で今のデータを置き換えます。${cloud.user ? '\nログイン中なので、ほかの端末の単語も置き換わります。' : ''}よろしいですか？`)) return;
       localStorage.setItem(STORE_KEY, JSON.stringify(d));
       load(); applyTheme(); go('#/'); render(); toast('復元しました');
     } catch (e) { alert('このファイルは読み込めませんでした。単語帳のバックアップファイルを選んでください。'); }
@@ -1363,10 +1367,40 @@ function importData(file) {
   r.readAsText(file);
 }
 
+/* ---------- はじめて開いた人への案内 ---------- */
+function welcomeSheet() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  openSheet(`
+    <div class="sheet-head"><h3>Word Dictionary へようこそ</h3></div>
+    <div class="welcome">
+      <ul>
+        <li><b>項目</b>ごとに単語をまとめ、<b>辞書</b>で調べたり、<b>ランダム</b>で覚えたりできます。</li>
+        <li>意味は分かるのに単語が出てこない時は、<b>逆引き</b>で意味から探せます。</li>
+        <li>設定の「アカウント・同期」でログインすると、iPhone・iPad・PC で同じ単語帳を使えます。</li>
+      </ul>
+      ${standalone ? '' : `<p class="note">${ios ? 'Safari の「共有」ボタン →「ホーム画面に追加」で、アプリのように使えます。' : 'ブラウザのメニューから「ホーム画面に追加」や「インストール」を選ぶと、アプリのように使えます。'}</p>`}
+      <p class="welcome-q">どちらで始めますか？</p>
+      <div class="row-btns">
+        <button class="btn primary" id="wl-sample">サンプル付きで始める</button>
+        <button class="btn" id="wl-empty">空っぽで始める</button>
+      </div>
+      <button class="linkbtn" id="wl-login">ほかの端末で使っている方は、ログイン</button>
+    </div>`, el => {
+    const done = () => { closeSheet(); render(); };
+    el.querySelector('#wl-sample').onclick = done;
+    el.querySelector('#wl-empty').onclick = () => { db.folders = []; save(); done(); };
+    el.querySelector('#wl-login').onclick = () => { db.folders = []; save(); closeSheet(); openRows.add('acct'); go('#/settings', true); };
+  });
+}
+
 /* ---------- 起動 ---------- */
+const firstRun = !localStorage.getItem(STORE_KEY);
 load();
 applyTheme();
 render();
+if (firstRun) welcomeSheet();
+cloudStart();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
