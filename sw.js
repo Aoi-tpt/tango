@@ -1,6 +1,6 @@
 // オフラインでも開けるようにアプリ本体をキャッシュする
 // 更新を配信するときは VERSION を上げる
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = 'tangocho-' + VERSION;
 const FONT_CACHE = 'tangocho-fonts';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sync.js', 'firebase-config.js', 'privacy.html', 'manifest.webmanifest',

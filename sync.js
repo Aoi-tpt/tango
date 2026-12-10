@@ -281,7 +281,8 @@ const AUTH_MSG = {
   'auth/popup-closed-by-user': '',
   'auth/cancelled-popup-request': '',
   'auth/unauthorized-domain': 'このアドレスからのログインが許可されていません（Firebase の承認済みドメインを確認してください）',
-  'auth/operation-not-allowed': 'このログイン方法が有効になっていません（Firebase の設定を確認してください）',
+  'auth/configuration-not-found': 'ログインの機能がまだ準備されていません（Firebase の Authentication で「始める」を押し、ログイン方法を有効にしてください）',
+  'auth/operation-not-allowed':'このログイン方法が有効になっていません（Firebase の設定を確認してください）',
   'auth/requires-recent-login': '安全のため、もう一度ログインしてください',
 };
 function authError(e) {
