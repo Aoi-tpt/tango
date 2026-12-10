@@ -378,7 +378,7 @@ function renderHome() {
     </div></header>
     <main class="home-main">
       ${db.folders.length
-        ? `<div class="home-head"><span>項目</span><span><b>${db.folders.reduce((s, f) => s + f.words.length, 0)}</b> 語</span></div>`
+        ? `<div class="home-head"><span>項目</span></div>`
         : '<div class="empty"><b>項目がまだありません</b>「＋」から、ビジネス用語・英語などの項目を作りましょう。</div>'}
       <div class="folder-grid">
         ${tiles}
