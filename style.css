@@ -226,7 +226,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .quiz-top b { font-size: 15px; font-weight: 600; color: var(--accent-text); }
 .progress { height: 2px; background: var(--border); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
-.card-wrap { flex: 1; perspective: 1200px; min-height: 220px; display: flex; position: relative; }
+.card-wrap { flex: 0 1 auto; height: clamp(240px, 50vh, 400px); perspective: 1200px; display: flex; position: relative; }
 .card { flex: 1; position: relative; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.7,.3,1); cursor: pointer; }
 .card.flipped { transform: rotateY(180deg); }
 .card .face {
