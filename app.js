@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /* =========================================================
    単語帳 — フォルダ分け / 辞書モード / ランダム出題 / テーマ
@@ -23,6 +23,7 @@ const I = {
 
 /* ---------- テーマ ---------- */
 const PRESETS = [
+  { id: 'mist',     name: 'ミスト', icon: { hue: 182, sat: 1 }, light: { bg: '#eef3f2', text: '#1f3433', accent: '#4f8583' }, dark: { bg: '#0f1716', text: '#e3eeed', accent: '#86bcb8' } },
   { id: 'standard', name: '標準',   light: { bg: '#f6f6f3', text: '#1d1d1f', accent: '#2f6fde' }, dark: { bg: '#111214', text: '#f2f2f4', accent: '#5b9bff' } },
   { id: 'washi',    name: '和紙',   light: { bg: '#f4ecdf', text: '#3b2f22', accent: '#b0602c' }, dark: { bg: '#1d1813', text: '#eadfcd', accent: '#e0965a' } },
   { id: 'mint',     name: 'ミント', light: { bg: '#eef6f2', text: '#16302a', accent: '#1f9d76' }, dark: { bg: '#0f1a17', text: '#dff1ea', accent: '#3ccf9f' } },
@@ -100,7 +101,7 @@ function sampleData() {
         w('', '', 'ASAP', 'as soon as possible の略。「できるだけ早く」。'),
       ],
     }],
-    settings: { mode: 'auto', preset: 'standard', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' },
+    settings: { mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' },
   };
 }
 
@@ -110,7 +111,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     db = raw ? JSON.parse(raw) : sampleData();
   } catch (e) { db = sampleData(); }
-  db.settings = Object.assign({ mode: 'auto', preset: 'standard', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' }, db.settings || {});
+  db.settings = Object.assign({ mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' }, db.settings || {});
   db.settings.custom = Object.assign({ light: {}, dark: {} }, db.settings.custom || {});
   db.folders = db.folders || [];
   save();
@@ -144,8 +145,73 @@ function applyTheme() {
   r.setProperty('color-scheme', dark ? 'dark' : 'light');
   document.querySelector('meta[name=theme-color]').setAttribute('content', c.bg);
   document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').setAttribute('content', dark ? 'black' : 'default');
+  updateIcon();
 }
 darkMQ.addEventListener?.('change', () => { if (db.settings.mode === 'auto') { applyTheme(); if (route().name === 'settings') render(); } });
+
+/* ---------- ホーム画面アイコン（テーマ・ライト/ダークに合わせる） ----------
+   iPhone は「ホーム画面に追加」した瞬間の apple-touch-icon を使う。
+   プリセットのままなら用意済みの画像、アクセント色を自分で変えていればその場で色を作る。 */
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  return [h, s, l];
+}
+function hslToRgb(h, s, l) {
+  h /= 360;
+  if (s === 0) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = t => { if (t < 0) t += 1; if (t > 1) t -= 1;
+    return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// 元画像の青緑部分だけを指定の色相に置き換える（icons/theme/*.png と同じ計算）
+function recolorPixels(data, hue, satScale, dark) {
+  for (let i = 0; i < data.length; i += 4) {
+    const R = data[i], G = data[i + 1], B = data[i + 2];
+    const [h, s, l] = rgbToHsl(R, G, B);
+    let hd = Math.abs(h - 182); if (hd > 180) hd = 360 - hd;
+    const w = clamp((55 - hd) / 25, 0, 1) * clamp((s - 0.03) / 0.07, 0, 1);
+    const [tr, tg, tb] = hslToRgb(hue, clamp(s * satScale, 0, 1), dark ? l * 0.4 : l);
+    const k = dark ? 0.9 : 1;
+    data[i]     = clamp(R * k + (tr - R * k) * w, 0, 255);
+    data[i + 1] = clamp(G * k + (tg - G * k) * w, 0, 255);
+    data[i + 2] = clamp(B * k + (tb - B * k) * w, 0, 255);
+  }
+}
+let baseIconImg = null, iconJob = 0;
+function updateIcon() {
+  const mode = resolvedMode();
+  const p = PRESETS.find(x => x.id === db.settings.preset) || PRESETS[0];
+  const customAccent = (db.settings.custom[mode] || {}).accent;
+  const links = document.querySelectorAll('link[rel=apple-touch-icon], link[rel=icon]');
+  const setAll = href => { links.forEach(l => l.setAttribute('href', href)); document.querySelectorAll('.icon-preview').forEach(im => im.src = href); };
+  if (!customAccent) { setAll(`icons/theme/${p.id}-${mode}.png`); return; }
+
+  const job = ++iconJob;
+  const draw = () => {
+    if (job !== iconJob) return;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 180;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(baseIconImg, 0, 0, 180, 180);
+    const img = ctx.getImageData(0, 0, 180, 180);
+    const [r, g, b] = hexToRgb(customAccent);
+    const [hue, sat] = rgbToHsl(r, g, b);
+    recolorPixels(img.data, hue, Math.min(1.7, sat / 0.5), mode === 'dark');
+    ctx.putImageData(img, 0, 0);
+    setAll(cv.toDataURL('image/png'));
+  };
+  if (baseIconImg && baseIconImg.complete) draw();
+  else { baseIconImg = new Image(); baseIconImg.onload = draw; baseIconImg.src = 'icons/base.png'; }
+}
 
 /* ---------- トースト ---------- */
 let toastTimer;
@@ -662,6 +728,14 @@ function renderSettings() {
               <span class="sw" style="background:${v.bg};color:${v.text}">あ<i style="background:${v.accent}"></i></span>${esc(p.name)}</button>`;
           }).join('')}
         </div></div>
+      </section>
+
+      <section class="group"><h2>ホーム画面のアイコン</h2>
+        <div class="panel icon-panel">
+          <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="64" height="64">
+          <p>テーマと${resolvedMode() === 'dark' ? 'ダーク' : 'ライト'}表示に合わせた色になっています。Safari の「共有 → ホーム画面に追加」で、この色のアイコンが追加されます。</p>
+        </div>
+        <p class="note">すでに追加済みのアイコンは自動では変わりません。色を変えたいときは、ホーム画面のアイコンを削除してから追加し直してください（単語のデータは消えません）。</p>
       </section>
 
       <section class="group"><h2>色を細かく調整</h2>

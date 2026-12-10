@@ -1,6 +1,6 @@
 // オフラインでも開けるようにアプリ本体をキャッシュする
 // 更新を配信するときは VERSION を上げる
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'tangocho-' + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
                'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
