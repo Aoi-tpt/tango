@@ -523,3 +523,37 @@ details.fold[open] summary { margin-bottom: 12px; }
 .font-opt .fo-sample { font-size: calc(15px * var(--fs)); white-space: nowrap; }
 .font-opt.on { border-color: var(--accent); background: var(--accent-soft); }
 .font-opt.on .fo-name { color: var(--accent-text); font-weight: 700; }
+/* ===== 逆引き ===== */
+.ask { width: 100%; max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; display: grid; gap: 12px; align-content: start; }
+.ask-box { position: relative; }
+.ask-box textarea {
+  width: 100%; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  padding: 10px 50px 10px 12px; line-height: 1.6; resize: none; outline: none; min-height: 68px;
+}
+.ask-box textarea:focus { border-color: var(--accent-text); }
+.ask-mic {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: var(--accent-text); background: var(--accent-soft);
+}
+.ask-mic svg { width: 20px; height: 20px; }
+.ask-mic.on { background: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 25%, transparent); } }
+.ask-hint { margin: 0; font-size: calc(13px * var(--fs)); color: var(--sub); line-height: 1.7; }
+.ask-hint b { color: var(--accent-text); }
+.ask-count { font-size: calc(12px * var(--fs)); color: var(--sub); letter-spacing: .06em; margin-bottom: 6px; }
+#ask-res { display: grid; gap: 8px; align-content: start; }
+.ask-item {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
+}
+.ask-item.top { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ask-head { display: flex; align-items: center; gap: 8px; }
+.ask-word { flex: 1; min-width: 0; font-size: calc(18px * var(--fs)); font-weight: 700; word-break: break-word; }
+.ask-folder {
+  flex-shrink: 0; font-size: calc(11px * var(--fs)); padding: 2px 8px; border-radius: 3px; color: var(--text);
+  background: color-mix(in srgb, var(--fc) 18%, var(--surface)); border-left: 3px solid var(--fc);
+}
+.ask-sub { font-size: calc(12.5px * var(--fs)); color: var(--sub); font-family: var(--font-brand); }
+.ask-mean { font-size: calc(14px * var(--fs)); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.tabbar button span { white-space: nowrap; }

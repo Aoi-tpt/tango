@@ -14,6 +14,7 @@ const I = {
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -342,6 +343,7 @@ function route() {
   const p = h.split('/');
   if (p[0] === 'f' && p[1] && folderById(p[1])) return { name: 'folder', id: p[1], tab: p[2] === 'quiz' ? 'quiz' : 'dict' };
   if (p[0] === 'settings') return { name: 'settings' };
+  if (p[0] === 'ask') return { name: 'ask' };
   return { name: 'home' };
 }
 function go(hash, replace) {
@@ -356,6 +358,7 @@ function render() {
   const r = route();
   if (r.name === 'folder') renderFolder(r.id, r.tab);
   else if (r.name === 'settings') renderSettings();
+  else if (r.name === 'ask') renderAsk();
   else renderHome();
   paintTabbar(r);
 }
@@ -369,7 +372,8 @@ const TAB_ICONS = {
 };
 const tabbar = document.createElement('nav');
 tabbar.className = 'tabbar';
-tabbar.innerHTML = [['home', '項目'], ['dict', '辞書'], ['quiz', 'ランダム'], ['settings', '設定']]
+TAB_ICONS.ask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>';
+tabbar.innerHTML = [['home', '項目'], ['dict', '辞書'], ['quiz', 'ランダム'], ['ask', '逆引き'], ['settings', '設定']]
   .map(([k, name]) => `<button data-nav="${k}">${TAB_ICONS[k]}<span>${name}</span></button>`).join('');
 document.body.appendChild(tabbar);
 // 辞書・ランダムは、最後に開いた項目（なければ一番上の項目）を表示する
@@ -380,6 +384,7 @@ tabbar.addEventListener('click', e => {
   const k = b.dataset.nav;
   if (k === 'home') return go('#/');
   if (k === 'settings') return go('#/settings');
+  if (k === 'ask') return go('#/ask');
   const f = navFolder();
   if (!f) { go('#/'); toast('先に項目を作ってください'); return; }
   go('#/f/' + f.id + (k === 'quiz' ? '/quiz' : ''));
@@ -1100,6 +1105,119 @@ function wordSheet(f, w) {
 /* =========================================================
    テーマ・設定ページ
    ========================================================= */
+/* =========================================================
+   逆引き：意味や説明から、当てはまる単語を全項目から探す
+   ========================================================= */
+let askQ = '';
+// 意味の判定に効かない、よく出る言い回し
+const ASK_STOP = new Set(['こと', 'する', 'もの', 'ため', 'ある', 'いる', 'です', 'ます', 'など', 'よう', 'られ', 'れる',
+  'して', 'した', 'ない', 'その', 'この', 'すこ', 'とき', 'ので', 'から', 'まで', 'ての', 'てい', 'のこ', 'とを', 'をす']);
+const askClean = s => norm(s).replace(/[\s、。，．,.!?！？「」『』（）()［］\[\]・:：;；\/／〜~"'“”]/g, '');
+function askGrams(s) {
+  const t = askClean(s);
+  if (t.length === 1) return [t];
+  const g = [];
+  for (let i = 0; i < t.length - 1; i++) g.push(t.slice(i, i + 2));
+  return g;
+}
+function askSearch(q) {
+  const all = [];
+  db.folders.forEach(f => f.words.forEach(w => all.push({ f, w,
+    mean: new Set(askGrams(w.meaning)), other: new Set(askGrams([w.jp, w.reading, w.en].join(' '))), meanText: askClean(w.meaning) })));
+  let Q = [...new Set(askGrams(q))].filter(g => !ASK_STOP.has(g));
+  if (!Q.length) Q = [...new Set(askGrams(q))];
+  if (!Q.length || !all.length) return [];
+  // みんなの意味によく出る文字の組み合わせほど軽く、珍しいものほど重く数える
+  const df = new Map(), seen = new Set();
+  all.forEach(x => { x.mean.forEach(g => df.set(g, (df.get(g) || 0) + 1)); x.mean.forEach(g => seen.add(g)); x.other.forEach(g => seen.add(g)); });
+  const wt = g => Math.log(1 + all.length / (1 + (df.get(g) || 0)));
+  // どの単語にも出てこない言い回し（「上司に」など）は、点を下げる理由にしない
+  const known = Q.filter(g => seen.has(g));
+  if (!known.length) return [];
+  const total = known.reduce((s, g) => s + wt(g), 0);
+  const cover = Math.sqrt(known.length / Q.length);
+  const whole = askClean(q);
+  return all.map(x => {
+    let hit = 0;
+    known.forEach(g => { hit += wt(g) * (x.mean.has(g) ? 1 : x.other.has(g) ? 0.5 : 0); });
+    let score = hit / total * cover;
+    if (whole.length >= 2 && x.meanText.includes(whole)) score += 0.5;
+    return { ...x, score, Q: new Set(Q) };
+  }).filter(x => x.score >= 0.25).sort((a, b) => b.score - a.score).slice(0, 10);
+}
+// 意味の中で、入力と重なった文字に印をつける
+function askMark(text, Q) {
+  text = text || '';
+  const t = toHira(text.normalize('NFKC').toLowerCase());
+  if (t.length !== text.length) return esc(text);
+  const on = new Array(text.length).fill(false);
+  for (let i = 0; i < t.length - 1; i++) if (Q.has(t.slice(i, i + 2))) { on[i] = on[i + 1] = true; }
+  let out = '', open = false;
+  for (let i = 0; i < text.length; i++) {
+    if (on[i] && !open) { out += '<mark>'; open = true; }
+    if (!on[i] && open) { out += '</mark>'; open = false; }
+    out += esc(text[i]);
+  }
+  return out + (open ? '</mark>' : '');
+}
+function renderAsk() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const count = db.folders.reduce((s, f) => s + f.words.length, 0);
+  app.innerHTML = `
+    <header class="topbar" id="topbar"><div class="topbar-row"><h1 class="center">逆引き</h1></div></header>
+    <main class="ask">
+      <div class="ask-box">
+        <textarea id="ask-q" rows="2" placeholder="意味や説明を入れてください（例：会議で話し合う予定の一覧）" enterkeyhint="search">${esc(askQ)}</textarea>
+        ${SR ? `<button class="ask-mic" id="ask-mic" aria-label="声で入力">${I.mic}</button>` : ''}
+      </div>
+      <div id="ask-res"></div>
+    </main>`;
+  const q = app.querySelector('#ask-q');
+  const res = app.querySelector('#ask-res');
+  const show = () => {
+    askQ = q.value;
+    if (!count) { res.innerHTML = '<div class="empty"><b>単語がまだありません</b>辞書に単語を追加すると、ここで探せます。</div>'; return; }
+    if (!askClean(askQ)) { res.innerHTML = `<p class="ask-hint">意味・説明・使う場面などを入れると、当てはまりそうな単語を<b>全部の項目（${count}語）</b>から探します。うろ覚えの言い方でも大丈夫です。</p>`; return; }
+    const hits = askSearch(askQ);
+    if (!hits.length) { res.innerHTML = '<div class="empty"><b>見つかりませんでした</b>別の言い方や、短いことばで試してみてください。</div>'; return; }
+    res.innerHTML = `<div class="ask-count">当てはまりそうな単語 ${hits.length}件</div>` + hits.map((x, i) => {
+      const w = x.w, main = w.jp || w.en;
+      const sub = [w.jp && w.reading && w.reading !== w.jp ? w.reading : '', w.jp && w.en ? w.en : ''].filter(Boolean).join(' ・ ');
+      return `<button class="ask-item ${i === 0 ? 'top' : ''}" data-f="${x.f.id}" data-w="${w.id}">
+        <span class="ask-head"><span class="ask-word">${esc(main)}</span><span class="ask-folder" style="--fc:${esc(x.f.color)}">${esc(x.f.name)}</span></span>
+        ${sub ? `<span class="ask-sub">${esc(sub)}</span>` : ''}
+        <span class="ask-mean">${w.meaning ? askMark(w.meaning, x.Q) : '（意味が未入力です）'}</span></button>`;
+    }).join('');
+  };
+  let t = 0;
+  q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(show, 150); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); q.blur(); show(); } });
+  // 結果をタップ：その項目の辞書で、その単語の意味を開いて見せる
+  res.addEventListener('click', e => {
+    const b = e.target.closest('.ask-item');
+    if (!b) return;
+    const f = folderById(b.dataset.f), w = f && f.words.find(x => x.id === b.dataset.w);
+    if (!w) return;
+    currentFolderId = f.id; quiz = null; flipped = new Set([w.id]);
+    searchQ = w.jp || w.en;
+    db.settings.sort = w.jp ? 'jp' : 'en'; save();
+    go('#/f/' + f.id);
+  });
+  // 声で入力（対応している端末だけ）
+  app.querySelector('#ask-mic')?.addEventListener('click', e => {
+    const btn = e.currentTarget;
+    if (btn.classList.contains('on')) { btn._rec?.stop(); return; }
+    const rec = new SR();
+    rec.lang = 'ja-JP'; rec.interimResults = true;
+    rec.onresult = ev => { q.value = [...ev.results].map(r => r[0].transcript).join(''); show(); };
+    rec.onend = () => btn.classList.remove('on');
+    rec.onerror = () => { btn.classList.remove('on'); toast('音声入力を使えませんでした'); };
+    btn._rec = rec; btn.classList.add('on'); rec.start();
+  });
+  show();
+  measureHead();
+}
+
 let openRows = new Set(); // 開いている設定の行（設定ページを開いたときは全部閉じておく）
 const CHECK_SM = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
 
