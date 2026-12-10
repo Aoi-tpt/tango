@@ -23,18 +23,43 @@ const I = {
 };
 
 /* ---------- テーマ ---------- */
-const PRESETS = [
-  { id: 'greige',   name: 'グレージュ', light: { bg: '#f6f4f0', text: '#33302c', accent: '#a8988a' }, dark: { bg: '#1c1c1e', text: '#ecebe8', accent: '#b9a999' } },
-  { id: 'mist',     name: 'ミスト', icon: { hue: 182, sat: 1 }, light: { bg: '#eef3f2', text: '#1f3433', accent: '#4f8583' }, dark: { bg: '#0f1716', text: '#e3eeed', accent: '#86bcb8' } },
-  { id: 'standard', name: '標準',   light: { bg: '#f6f6f3', text: '#1d1d1f', accent: '#2f6fde' }, dark: { bg: '#111214', text: '#f2f2f4', accent: '#5b9bff' } },
-  { id: 'washi',    name: '和紙',   light: { bg: '#f4ecdf', text: '#3b2f22', accent: '#b0602c' }, dark: { bg: '#1d1813', text: '#eadfcd', accent: '#e0965a' } },
-  { id: 'mint',     name: 'ミント', light: { bg: '#eef6f2', text: '#16302a', accent: '#1f9d76' }, dark: { bg: '#0f1a17', text: '#dff1ea', accent: '#3ccf9f' } },
-  { id: 'sakura',   name: 'さくら', light: { bg: '#fbf1f3', text: '#3a1f27', accent: '#d14d72' }, dark: { bg: '#1c1215', text: '#f6e3e8', accent: '#ff7fa3' } },
-  { id: 'navy',     name: 'ネイビー', light: { bg: '#eef1f8', text: '#18203a', accent: '#4757c9' }, dark: { bg: '#0e1222', text: '#e4e8f7', accent: '#8592ff' } },
-  { id: 'lavender', name: 'ラベンダー', light: { bg: '#f4f0fa', text: '#2b2140', accent: '#7c4dce' }, dark: { bg: '#16121f', text: '#ece5f8', accent: '#b48cff' } },
-  { id: 'citrus',   name: 'シトラス', light: { bg: '#fbf7ea', text: '#2e2a1a', accent: '#d9821e' }, dark: { bg: '#1a1710', text: '#f3ecd6', accent: '#ffb347' } },
-  { id: 'mono',     name: 'モノクロ', light: { bg: '#ffffff', text: '#111111', accent: '#111111' }, dark: { bg: '#000000', text: '#f5f5f5', accent: '#f5f5f5' } },
+/* fellnote と同じ仕様：テーマカラー13色＋じぶん色、背景色13色＋じぶん色 */
+// テーマカラー：dark はダークモード用の明るめの色。text は明るい紙の上に置く文字の色
+const THEMES = [
+  { id: 'taupe',     name: 'トープ',       light: '#a8988a', text: '#7d6e61', dark: '#c3b4a6' },
+  { id: 'bluegray',  name: 'ブルーグレー', light: '#94b0cf', text: '#6f8bab', dark: '#9fb6d1' },
+  { id: 'blue',      name: 'ブルー',       light: '#2f7fd8', dark: '#64a8f0' },
+  { id: 'navy',      name: 'ネイビー',     light: '#2b4c8c', dark: '#8aa8e8' },
+  { id: 'turquoise', name: 'ターコイズ',   light: '#12a1a4', dark: '#45d0cf' },
+  { id: 'green',     name: 'グリーン',     light: '#2f9e57', dark: '#5fd18a' },
+  { id: 'yellow',    name: 'イエロー',     light: '#e8b100', dark: '#f7cf3e' },
+  { id: 'orange',    name: 'オレンジ',     light: '#f2771f', dark: '#ff9d55' },
+  { id: 'red',       name: 'レッド',       light: '#e0464e', dark: '#ff7a7f' },
+  { id: 'pink',      name: 'ピンク',       light: '#e85b9b', dark: '#ff8fc0' },
+  { id: 'purple',    name: 'パープル',     light: '#8b55d6', dark: '#b68cff' },
+  { id: 'brown',     name: 'ブラウン',     light: '#8f5f3b', dark: '#c49470' },
+  { id: 'charcoal',  name: 'チャコール',   light: '#3f444b', dark: '#c3c8cf' },
 ];
+// 背景色：ライトは背景とカード（紙）の色。ダークは tint で色味をつける（tint なしは標準のダーク）
+const BACKGROUNDS = [
+  { id: 'linen',    name: 'リネン',     bg: '#f6f4f0', card: '#ffffff' },
+  { id: 'cream',    name: 'クリーム',   bg: '#f6f1e7', card: '#ffffff' },
+  { id: 'sand',     name: 'サンド',     bg: '#e9dcc9', card: '#fdfaf5', tint: '#c9a877' },
+  { id: 'white',    name: 'ホワイト',   bg: '#ffffff', card: '#ffffff', darkBg: '#000000', darkCard: '#1c1c1e' },
+  { id: 'pink',     name: 'ピンク',     bg: '#ffdfe9', card: '#fff8fa', tint: '#ff7aa5' },
+  { id: 'mauve',    name: 'モーブ',     bg: '#e7d6e0', card: '#fcf8fa', tint: '#b98aa8' },
+  { id: 'peach',    name: 'ピーチ',     bg: '#ffe1cc', card: '#fffaf6', tint: '#ff9a5c' },
+  { id: 'lemon',    name: 'レモン',     bg: '#fff2b3', card: '#fffdf2', tint: '#f0c400' },
+  { id: 'sage',     name: 'セージ',     bg: '#dbe4cd', card: '#fafcf6', tint: '#8fae7c' },
+  { id: 'mint',     name: 'ミント',     bg: '#d3f3e4', card: '#f7fffb', tint: '#3fcf96' },
+  { id: 'sky',      name: 'スカイ',     bg: '#d6e8ff', card: '#f7fbff', tint: '#4d9bff' },
+  { id: 'lavender', name: 'ラベンダー', bg: '#e6dcff', card: '#fbf9ff', tint: '#9a7bff' },
+  { id: 'gray',     name: 'グレー',     bg: '#dfe2e7', card: '#ffffff' },
+];
+const DEFAULT_THEME = 'taupe', DEFAULT_BG = 'sand';
+// 以前のテーマ名を、近い新しい色に読み替える
+const OLD_PRESET = { greige: 'taupe', mist: 'turquoise', standard: 'blue', washi: 'brown', mint: 'green', sakura: 'pink',
+  navy: 'navy', lavender: 'purple', citrus: 'orange', mono: 'charcoal' };
 
 const FOLDER_COLORS = ['#c97b74', '#d49a6a', '#cfae5f', '#8fae7e', '#6fa3a0', '#7d9cc4',
                        '#8b86c2', '#b08cb8', '#d39bb0', '#a08c7a', '#8a969e', '#5b5753'];
@@ -104,7 +129,7 @@ function sampleData() {
         w('', '', 'ASAP', 'as soon as possible の略。「できるだけ早く」。'),
       ],
     }],
-    settings: { mode: 'auto', preset: 'greige', paper: 'dot', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true },
+    settings: { mode: 'auto', theme: DEFAULT_THEME, bg: DEFAULT_BG, paper: 'dot', sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true },
   };
 }
 
@@ -114,8 +139,15 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     db = raw ? JSON.parse(raw) : sampleData();
   } catch (e) { db = sampleData(); }
-  db.settings = Object.assign({ mode: 'auto', preset: 'greige', paper: 'dot', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
-  db.settings.custom = Object.assign({ light: {}, dark: {} }, db.settings.custom || {});
+  const s = db.settings = Object.assign({ mode: 'auto', paper: 'dot', sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
+  // 以前の「テーマ」設定から、テーマカラー＋背景色の設定へ移す（背景は白すぎないサンドに）
+  if (!s.theme) {
+    s.theme = OLD_PRESET[s.preset] || DEFAULT_THEME;
+    s.bg = DEFAULT_BG;
+    delete s.preset; delete s.custom;
+  }
+  if (!THEMES.some(t => t.id === s.theme) && s.theme !== 'custom') s.theme = DEFAULT_THEME;
+  if (!BACKGROUNDS.some(b => b.id === s.bg) && s.bg !== 'custom') s.bg = DEFAULT_BG;
   db.folders = db.folders || [];
   save();
 }
@@ -128,32 +160,74 @@ const folderById = id => db.folders.find(f => f.id === id);
 /* ---------- テーマ適用 ---------- */
 const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
 function resolvedMode() { return db.settings.mode === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : db.settings.mode; }
-function themeColors(mode) {
-  const p = PRESETS.find(x => x.id === db.settings.preset) || PRESETS[0];
-  return Object.assign({}, p[mode], db.settings.custom[mode] || {});
+// 白と濃い文字のうち、その色の上でくっきり見える方
+function textOn(hex) {
+  const L = luminance(hex);
+  return (L + 0.05) / 0.074 > 1.05 / (L + 0.05) ? '#2b2a28' : '#ffffff';
+}
+function accentFor(dark) {
+  const s = db.settings;
+  if (s.theme === 'custom' && s.customAccent) return dark ? mix(s.customAccent, '#ffffff', 0.28) : s.customAccent;
+  const t = THEMES.find(x => x.id === s.theme) || THEMES[0];
+  return dark ? t.dark : t.light;
+}
+// 色味はそのままで、明るさだけ上げる（暗すぎる「じぶん色」の背景を読める明るさに）
+function lightenBg(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  const [h, s] = rgbToHsl(r, g, b);
+  for (let l = 0.78; l <= 0.96; l += 0.02) {
+    const out = rgbToHex(...hslToRgb(h, s, l));
+    if (luminance(out) >= 0.5) return out;
+  }
+  return '#f6f1e7';
+}
+function bgDef() {
+  const s = db.settings;
+  if (s.bg === 'custom') {
+    let bg = s.customBg || '#f6f1e7';
+    if (luminance(bg) < 0.5) bg = lightenBg(bg);
+    return { id: 'custom', name: 'じぶん色', bg, card: mix(bg, '#ffffff', 0.78), tint: s.customBg };
+  }
+  return BACKGROUNDS.find(x => x.id === s.bg) || BACKGROUNDS[0];
+}
+function bgColors(b, dark) {
+  if (!dark) return { bg: b.bg, card: b.card };
+  if (b.darkBg) return { bg: b.darkBg, card: b.darkCard };
+  if (b.tint) { const bg = mix(b.tint, '#141416', 0.68); return { bg, card: mix('#ffffff', bg, 0.92) }; }
+  return { bg: '#1c1c1e', card: '#2a2a2d' };
 }
 function applyTheme() {
   const mode = resolvedMode();
-  const c = themeColors(mode);
   const dark = mode === 'dark';
+  const s = db.settings;
+  const acc = accentFor(dark);
+  const bc = bgColors(bgDef(), dark);
+  const text = dark ? '#ecebe8' : '#33302c';
   const r = document.documentElement.style;
-  r.setProperty('--bg', c.bg);
-  r.setProperty('--text', c.text);
-  r.setProperty('--accent', c.accent);
-  r.setProperty('--surface', dark ? mix(c.bg, c.text, 0.07) : mix(c.bg, '#ffffff', 0.75));
-  r.setProperty('--sub', mix(c.text, c.bg, 0.45));
-  r.setProperty('--border', mix(c.text, c.bg, dark ? 0.82 : 0.88));
-  r.setProperty('--fill', mix(c.text, c.bg, 0.93));
-  const surface = dark ? mix(c.bg, c.text, 0.07) : mix(c.bg, '#ffffff', 0.75);
-  r.setProperty('--accent-soft', mix(surface, c.accent, dark ? 0.22 : 0.18));
-  r.setProperty('--accent-text', mix(c.accent, c.text, dark ? 0.15 : 0.35));
-  r.setProperty('--dot', c.text + '21');
-  r.setProperty('--dot-strong', c.text + '4d');
-  r.setProperty('--weave', c.text + '0b');
-  document.body.dataset.paper = db.settings.paper || 'dot';
-  r.setProperty('--on-accent', isLight(c.accent) ? '#111111' : '#ffffff');
+  r.setProperty('--bg', bc.bg);
+  r.setProperty('--surface', bc.card);
+  r.setProperty('--text', text);
+  r.setProperty('--sub', dark ? '#9b978f' : '#8d877f');
+  r.setProperty('--border', dark ? '#3a3a3e' : mix('#ebe7e1', bc.bg, 0.35));
+  r.setProperty('--fill', mix(text, bc.bg, 0.93));
+  r.setProperty('--accent', acc);
+  // 文字に使う色：明るすぎて紙の上で読みにくい色は、読める濃さまで暗くする
+  const t = THEMES.find(x => x.id === s.theme);
+  let accText = !dark && t && t.text ? t.text : acc;
+  if (!dark) for (let k = 0.1; k < 0.7 && 1.05 / (luminance(accText) + 0.05) < 3.2; k += 0.1) accText = mix(acc, '#000000', k);
+  r.setProperty('--accent-text', accText);
+  r.setProperty('--accent-soft', dark ? mix(acc, '#1c1c1e', 0.68) : mix(acc, '#ffffff', 0.74));
+  // 塗りのボタンは濃すぎないよう背景に少し溶かした色にし、文字はその色に合わせて選ぶ
+  const fill = mix(acc, dark ? '#1c1c1e' : '#ffffff', 0.32);
+  r.setProperty('--accent-fill', fill);
+  r.setProperty('--on-fill', textOn(fill));
+  r.setProperty('--on-accent', textOn(acc));
+  r.setProperty('--dot', text + '21');
+  r.setProperty('--dot-strong', text + '4d');
+  r.setProperty('--weave', text + '0b');
+  document.body.dataset.paper = s.paper || 'dot';
   r.setProperty('color-scheme', dark ? 'dark' : 'light');
-  document.querySelector('meta[name=theme-color]').setAttribute('content', c.bg);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', bc.bg);
   document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').setAttribute('content', dark ? 'black' : 'default');
   updateIcon();
 }
@@ -198,13 +272,12 @@ function recolorPixels(data, hue, satScale, dark) {
   }
 }
 let baseIconImg = null, iconJob = 0;
+// fellnote と同じく、アイコンの地の色は背景色の色味（なければテーマカラー）に合わせる
 function updateIcon() {
   const mode = resolvedMode();
-  const p = PRESETS.find(x => x.id === db.settings.preset) || PRESETS[0];
-  const customAccent = (db.settings.custom[mode] || {}).accent;
   const links = document.querySelectorAll('link[rel=apple-touch-icon], link[rel=icon]');
   const setAll = href => { links.forEach(l => l.setAttribute('href', href)); document.querySelectorAll('.icon-preview').forEach(im => im.src = href); };
-  if (!customAccent) { setAll(`icons/theme/${p.id}-${mode}.png`); return; }
+  const base = bgDef().tint || accentFor(false);
 
   const job = ++iconJob;
   const draw = () => {
@@ -213,9 +286,9 @@ function updateIcon() {
     const ctx = cv.getContext('2d');
     ctx.drawImage(baseIconImg, 0, 0, 180, 180);
     const img = ctx.getImageData(0, 0, 180, 180);
-    const [r, g, b] = hexToRgb(customAccent);
+    const [r, g, b] = hexToRgb(base);
     const [hue, sat] = rgbToHsl(r, g, b);
-    recolorPixels(img.data, hue, Math.min(1.7, sat / 0.5), mode === 'dark');
+    recolorPixels(img.data, hue, clamp(sat / 0.6, 0.15, 1.5), mode === 'dark');
     ctx.putImageData(img, 0, 0);
     setAll(cv.toDataURL('image/png'));
   };
@@ -271,7 +344,7 @@ function renderHome() {
 
   app.innerHTML = `
     <header class="topbar"><div class="topbar-row">
-      <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Tango</span><span class="jp">単語帳</span></h1>
+      <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Word Dictionary</span></h1>
       <button class="icon-btn" id="btn-settings" aria-label="テーマ・設定">${I.gear}</button>
       <button class="icon-btn" id="btn-add-folder" aria-label="分野を追加">${I.plus}</button>
     </div></header>
@@ -795,71 +868,65 @@ function wordSheet(f, w) {
 /* =========================================================
    テーマ・設定ページ
    ========================================================= */
-let editMode = null; // カスタム色を編集する対象（light / dark）
+let openRows = new Set(['color']); // 開いている設定の行（色の行は最初から開いておく）
+const CHECK_SM = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
 
 function renderSettings() {
   const s = db.settings;
-  if (!editMode) editMode = resolvedMode();
-  const c = themeColors(editMode);
-  const hasCustom = Object.keys(s.custom[editMode] || {}).length > 0;
+  const dark = resolvedMode() === 'dark';
+  const t = THEMES.find(x => x.id === s.theme);
+  const b = bgDef();
+  const bc = bgColors(b, dark);
+  const modeName = { auto: '端末に合わせる', light: 'ライト', dark: 'ダーク' }[s.mode] || '';
+  const paperName = (PAPERS.find(p => p[0] === (s.paper || 'dot')) || PAPERS[1])[1];
+  const fold = (row, title, now, body) => `
+    <details class="group fold" data-row="${row}" ${openRows.has(row) ? 'open' : ''}>
+      <summary><span class="f-title">${title}</span><span class="f-now">${now}</span></summary>
+      ${body}
+    </details>`;
+
+  const themeSw = THEMES.map(x => {
+    const col = dark ? x.dark : x.light;
+    return `<button class="swatch ${x.id === s.theme ? 'on' : ''}" data-theme="${x.id}" aria-label="${x.name}" title="${x.name}">
+      <span class="dot" style="background:${col};color:${textOn(col)}">${CHECK_SM}</span></button>`;
+  }).join('') + `<label class="swatch custom ${s.theme === 'custom' ? 'on' : ''}" title="じぶん色">
+      <span class="dot" ${s.theme === 'custom' ? `style="background:${accentFor(dark)};color:${textOn(accentFor(dark))}"` : ''}>${s.theme === 'custom' ? CHECK_SM : ''}</span>
+      <input type="color" id="custom-accent" value="${esc(s.customAccent || '#ff6fa8')}" aria-label="好きなテーマカラーを選ぶ"></label>`;
+
+  const bgSw = BACKGROUNDS.map(x => {
+    const c = bgColors(x, dark);
+    return `<button class="swatch bg ${x.id === s.bg ? 'on' : ''}" data-bg="${x.id}" aria-label="${x.name}" title="${x.name}">
+      <span class="dot" style="background:${c.bg}"><span class="inner" style="background:${c.card}">${CHECK_SM}</span></span></button>`;
+  }).join('') + `<label class="swatch custom bg ${s.bg === 'custom' ? 'on' : ''}" title="じぶん色">
+      <span class="dot" ${s.bg === 'custom' ? `style="background:${bc.bg}"` : ''}></span>
+      <input type="color" id="custom-bg" value="${esc(s.customBg || '#ffd6e5')}" aria-label="好きな背景色を選ぶ"></label>`;
 
   app.innerHTML = `
     <header class="topbar" id="topbar"><div class="topbar-row">
       <button class="back-btn" id="btn-back">${I.back}<span>戻る</span></button>
-      <h1 class="center">テーマ・設定</h1>
+      <h1 class="center">設定</h1>
       <span style="width:64px"></span>
     </div></header>
     <main class="settings">
-      <section class="group"><h2>表示モード</h2>
-        <div class="seg">
-          <button data-mode="auto" class="${s.mode === 'auto' ? 'on' : ''}">自動</button>
+      <div class="set-row">
+        ${fold('color', 'テーマカラー', `<span class="f-dot" style="background:${accentFor(dark)}"></span>${t ? t.name : 'じぶん色'}`, `<div class="swatches">${themeSw}</div>`)}
+        ${fold('color', '背景色', `<span class="f-dot" style="background:${bc.bg}"><span style="background:${bc.card}"></span></span>${esc(b.name)}`, `<div class="swatches">${bgSw}</div>`)}
+      </div>
+      <div class="set-row">
+        ${fold('look', '表示モード', modeName, `<div class="seg v">
+          <button data-mode="auto" class="${s.mode === 'auto' ? 'on' : ''}">端末に合わせる</button>
           <button data-mode="light" class="${s.mode === 'light' ? 'on' : ''}">ライト</button>
-          <button data-mode="dark" class="${s.mode === 'dark' ? 'on' : ''}">ダーク</button>
-        </div>
-        <p class="note">「自動」はiPhoneの設定（ライト／ダーク）に合わせます。</p>
-      </section>
-
-      <section class="group"><h2>テーマカラー</h2>
-        <div class="panel"><div class="presets">
-          ${PRESETS.map(p => {
-            const v = p[resolvedMode()];
-            return `<button class="preset ${s.preset === p.id ? 'on' : ''}" data-preset="${p.id}">
-              <span class="sw" style="background:${v.bg};color:${v.text}">あ<i style="background:${v.accent}"></i></span>${esc(p.name)}</button>`;
-          }).join('')}
-        </div></div>
-      </section>
-
-      <section class="group"><h2>紙</h2>
-        <div class="papers">
-          ${PAPERS.map(([id, name]) => `<button class="${(s.paper || 'dot') === id ? 'on' : ''}" data-paper-set="${id}"><span class="pv" data-paper="${id}"></span>${name}</button>`).join('')}
-        </div>
-      </section>
+          <button data-mode="dark" class="${s.mode === 'dark' ? 'on' : ''}">ダーク</button></div>`)}
+        ${fold('look', '紙', paperName, `<div class="papers">
+          ${PAPERS.map(([id, name]) => `<button class="${(s.paper || 'dot') === id ? 'on' : ''}" data-paper-set="${id}"><span class="pv" data-paper="${id}"></span>${name}</button>`).join('')}</div>`)}
+      </div>
 
       <section class="group"><h2>ホーム画面のアイコン</h2>
-        <div class="panel icon-panel">
-          <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="64" height="64">
-          <p>テーマと${resolvedMode() === 'dark' ? 'ダーク' : 'ライト'}表示に合わせた色になっています。Safari の「共有 → ホーム画面に追加」で、この色のアイコンが追加されます。</p>
+        <div class="icon-panel">
+          <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="60" height="60">
+          <p>背景色とテーマカラーに合わせた色になります。Safari の「共有 → ホーム画面に追加」で、この色のアイコンが追加されます。</p>
         </div>
         <p class="note">すでに追加済みのアイコンは自動では変わりません。色を変えたいときは、ホーム画面のアイコンを削除してから追加し直してください（単語のデータは消えません）。</p>
-      </section>
-
-      <section class="group"><h2>色を細かく調整</h2>
-        <div class="seg" style="margin-bottom:8px">
-          <button data-em="light" class="${editMode === 'light' ? 'on' : ''}">ライト用</button>
-          <button data-em="dark" class="${editMode === 'dark' ? 'on' : ''}">ダーク用</button>
-        </div>
-        <div class="panel">
-          <div class="color-row"><span>背景色</span><span class="color-input"><input type="color" data-key="bg" value="${c.bg}"></span></div>
-          <div class="color-row"><span>文字色</span><span class="color-input"><input type="color" data-key="text" value="${c.text}"></span></div>
-          <div class="color-row"><span>アクセント色（ボタン・見出し）</span><span class="color-input"><input type="color" data-key="accent" value="${c.accent}"></span></div>
-          <div class="preview" id="pv" style="margin-top:8px;background:${c.bg};color:${c.text}">
-            <div class="pv-title">プレビュー：コンプライアンス</div>
-            <div class="pv-sub" style="color:${mix(c.text, c.bg, .45)}">compliance</div>
-            <span class="pv-chip" style="background:${c.accent};color:${isLight(c.accent) ? '#111' : '#fff'}">覚えた</span>
-          </div>
-        </div>
-        ${hasCustom ? `<button class="link-btn" id="reset-custom">${editMode === 'light' ? 'ライト' : 'ダーク'}用の調整をリセット</button>` : ''}
-        ${editMode !== resolvedMode() ? `<p class="note">いまは${resolvedMode() === 'dark' ? 'ダーク' : 'ライト'}表示中のため、この調整は${editMode === 'dark' ? 'ダーク' : 'ライト'}表示のときに反映されます。</p>` : ''}
       </section>
 
       <section class="group"><h2>単語の自動入力</h2>
@@ -880,27 +947,33 @@ function renderSettings() {
       </section>
     </main>`;
 
+  const update = patch => { Object.assign(s, patch); save(); applyTheme(); renderSettings(); };
   app.querySelector('#btn-back').onclick = () => go('#/');
-  app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { s.mode = b.dataset.mode; editMode = resolvedMode(); save(); applyTheme(); renderSettings(); });
-  app.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
-    s.preset = b.dataset.preset; s.custom = { light: {}, dark: {} }; save(); applyTheme(); renderSettings();
-  });
-  app.querySelectorAll('[data-paper-set]').forEach(b => b.onclick = () => { s.paper = b.dataset.paperSet; save(); applyTheme(); renderSettings(); });
-  app.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { s.autoFill = b.dataset.af === '1'; save(); renderSettings(); });
-  app.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { editMode = b.dataset.em; renderSettings(); });
-  app.querySelectorAll('[data-key]').forEach(inp => {
+  // 同じ行の左右は一緒に開いて一緒に閉じる
+  app.querySelectorAll('details.fold > summary').forEach(sm => sm.addEventListener('click', e => {
+    e.preventDefault();
+    const row = sm.parentElement.dataset.row;
+    const open = !sm.parentElement.open;
+    if (open) openRows.add(row); else openRows.delete(row);
+    app.querySelectorAll(`details.fold[data-row="${row}"]`).forEach(d => d.open = open);
+  }));
+  app.querySelectorAll('[data-theme]').forEach(el => el.onclick = () => update({ theme: el.dataset.theme }));
+  app.querySelectorAll('[data-bg]').forEach(el => el.onclick = () => update({ bg: el.dataset.bg }));
+  app.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => update({ mode: el.dataset.mode }));
+  app.querySelectorAll('[data-paper-set]').forEach(el => el.onclick = () => update({ paper: el.dataset.paperSet }));
+  app.querySelectorAll('[data-af]').forEach(el => el.onclick = () => update({ autoFill: el.dataset.af === '1' }));
+  // じぶん色：選んでいる間もすぐ画面に反映し、閉じたら一覧を作り直す
+  const live = (id, patch) => {
+    const inp = app.querySelector(id);
     inp.addEventListener('input', () => {
-      s.custom[editMode] = Object.assign({}, s.custom[editMode], { [inp.dataset.key]: inp.value });
-      save(); applyTheme();
-      const cc = themeColors(editMode);
-      const pv = app.querySelector('#pv');
-      pv.style.background = cc.bg; pv.style.color = cc.text;
-      pv.querySelector('.pv-sub').style.color = mix(cc.text, cc.bg, .45);
-      const chip = pv.querySelector('.pv-chip'); chip.style.background = cc.accent; chip.style.color = isLight(cc.accent) ? '#111' : '#fff';
+      Object.assign(s, patch(inp.value)); save(); applyTheme();
+      const lbl = inp.closest('.swatch');
+      lbl.parentElement.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === lbl));
     });
     inp.addEventListener('change', () => renderSettings());
-  });
-  app.querySelector('#reset-custom')?.addEventListener('click', () => { s.custom[editMode] = {}; save(); applyTheme(); renderSettings(); });
+  };
+  live('#custom-accent', v => ({ theme: 'custom', customAccent: v }));
+  live('#custom-bg', v => ({ bg: 'custom', customBg: v }));
 
   app.querySelector('#export').onclick = exportData;
   const file = app.querySelector('#import-file');

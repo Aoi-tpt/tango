@@ -89,7 +89,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
   flex: 1; height: 32px; border-radius: 4px; font-size: 13px; font-weight: 500; color: var(--sub);
   white-space: nowrap; padding: 0 10px; border: 1px solid var(--border); background: transparent;
 }
-.seg button.on { background: var(--accent-soft); color: var(--text); border-color: var(--accent); font-weight: 700; }
+.seg button.on { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); font-weight: 700; }
 
 /* 辞書／ランダム：手帳のインデックスタブ */
 .tabs { margin-top: 8px; gap: 0; border-bottom: 1px solid var(--border); }
@@ -210,7 +210,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 
 .fab {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 18px); z-index: 30;
-  width: 54px; height: 54px; border-radius: 6px; background: var(--accent); color: var(--on-accent);
+  width: 54px; height: 54px; border-radius: 6px; background: var(--accent-fill); color: var(--on-fill);
   display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(60, 50, 40, .22);
 }
 .fab:active { transform: scale(.94); }
@@ -261,7 +261,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
   background: transparent; color: var(--text); border: 1px solid var(--border);
 }
 .btn:active { opacity: .75; }
-.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.primary { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); font-weight: 700; }
 .btn.ng { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); }
 .btn.okb { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
 .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
@@ -376,3 +376,41 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
   .card, .folder, #toast { transition: none; }
   .word.flip .inner, .sheet, .sheet-backdrop { animation: none; }
 }
+
+/* ===== 設定：テーマカラー・背景色（fellnote と同じ見た目） ===== */
+.set-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+details.fold summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; cursor: pointer; list-style: none; font-weight: 700; font-size: 14px; }
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after {
+  content: ''; order: 2; width: 7px; height: 7px; margin: 0 4px 3px 2px; flex-shrink: 0;
+  border-right: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); transform: rotate(45deg); transition: transform .15s;
+}
+details.fold[open] summary::after { transform: rotate(-135deg); margin-bottom: -3px; }
+details.fold[open] summary { margin-bottom: 12px; }
+.f-title { flex: 1 1 0; white-space: nowrap; }
+.f-now { order: 3; flex: 0 0 100%; display: flex; align-items: center; gap: 6px; color: var(--sub); font-weight: 400; font-size: 12px; overflow: hidden; white-space: nowrap; }
+.f-dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.f-dot span { width: 8px; height: 8px; border-radius: 50%; }
+.fold .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; justify-items: center; }
+.fold .swatch { position: relative; width: 100%; display: flex; justify-content: center; padding: 0; background: none; box-shadow: none; aspect-ratio: auto; border-radius: 0; }
+.fold .swatch .dot {
+  width: 100%; max-width: 34px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center;
+}
+.fold .swatch .dot svg { width: 15px; height: 15px; opacity: 0; }
+.fold .swatch.on .dot { box-shadow: 0 0 0 2px var(--text); }
+.fold .swatch.on .dot svg { opacity: 1; }
+.fold .swatch.custom { cursor: pointer; margin: 0; }
+.fold .swatch.custom .dot:not([style]) { background: conic-gradient(#ff5a5a, #ffc23d, #7ed957, #3dd6d0, #4d8bff, #b36bff, #ff5ab4, #ff5a5a); }
+.fold .swatch.custom.bg .dot:not([style]) { background: conic-gradient(#ffd1d1, #fff1bf, #d8f5cc, #cdf3f1, #d3e3ff, #e8d9ff, #ffd6ec, #ffd1d1); }
+.fold .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+.fold .swatch.bg .dot { box-shadow: 0 0 0 1px var(--border), inset 0 0 0 1px rgba(0,0,0,.06); }
+.fold .swatch.bg .inner { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; }
+.fold .swatch.bg .inner svg { width: 9px; height: 9px; color: var(--text); }
+.fold .swatch.bg.on .inner { width: 18px; height: 18px; }
+.fold .swatch.bg.on .inner svg { width: 12px; height: 12px; }
+.fold .swatch.bg.on .dot { box-shadow: 0 0 0 2px var(--text); }
+.seg.v { flex-direction: column; }
+.seg.v button { flex: none; }
+.fold .papers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fold .papers .pv { height: 40px; }
