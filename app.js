@@ -65,6 +65,31 @@ const OLD_PRESET = { greige: 'taupe', mist: 'turquoise', standard: 'blue', washi
 const FOLDER_COLORS = ['#c97b74', '#d49a6a', '#cfae5f', '#8fae7e', '#6fa3a0', '#7d9cc4',
                        '#8b86c2', '#b08cb8', '#d39bb0', '#a08c7a', '#8a969e', '#5b5753'];
 const PAPERS = [['plain', '無地'], ['dot', 'ドット'], ['rule', '罫線'], ['grid', '方眼'], ['cloth', '布']];
+// 文字の大きさ・フォント（fellnote と同じ）
+const SIZES = [['s', '小', 0.9], ['m', '標準', 1], ['l', '大', 1.12], ['xl', '特大', 1.25]];
+const BASE_FONT = '-apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
+const FONTS = [
+  { id: 'kaku',   name: 'すっきりゴシック', desc: 'Zen Kaku Gothic New', family: '"Albert Sans", "Zen Kaku Gothic New"' },
+  { id: 'system', name: 'ゴシック',   desc: '端末の標準フォント', family: '' },
+  { id: 'maru',   name: '丸ゴシック', desc: 'Zen Maru Gothic',    family: '"Zen Maru Gothic"',   gf: 'Zen+Maru+Gothic:wght@500;700' },
+  { id: 'mplus',  name: 'まるもじ',   desc: 'M PLUS Rounded 1c',  family: '"M PLUS Rounded 1c"', gf: 'M+PLUS+Rounded+1c:wght@500;700' },
+  { id: 'klee',   name: '手書き風',   desc: 'Klee One',           family: '"Klee One"',          gf: 'Klee+One:wght@400;600' },
+  { id: 'mincho', name: '明朝',       desc: 'Zen Old Mincho',     family: '"Zen Old Mincho"',    gf: 'Zen+Old+Mincho:wght@400;700' },
+];
+const FONT_SAMPLE = 'Word 単語';
+const fontFamily = f => f.family ? `${f.family}, ${BASE_FONT}` : BASE_FONT;
+// Google Fonts は使うときだけ読み込む（見本だけなら、その文字だけの軽い読み込み）
+const loadedFonts = new Set();
+function loadFont(f, text) {
+  if (!f.gf) return;
+  const key = f.id + (text ? ':sample' : '');
+  if (loadedFonts.has(key) || loadedFonts.has(f.id)) return;
+  loadedFonts.add(key);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${f.gf}&display=swap` + (text ? `&text=${encodeURIComponent(text)}` : '');
+  document.head.appendChild(link);
+}
 
 /* ---------- 色ユーティリティ ---------- */
 function hexToRgb(h) {
@@ -140,7 +165,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     db = raw ? JSON.parse(raw) : sampleData();
   } catch (e) { db = sampleData(); }
-  const s = db.settings = Object.assign({ mode: 'auto', paper: 'dot', sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
+  const s = db.settings = Object.assign({ mode: 'auto', paper: 'dot', size: 'm', font: 'kaku', sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
   // 以前の「テーマ」設定から、テーマカラー＋背景色の設定へ移す（背景は白すぎないサンドに）
   if (!s.theme) {
     s.theme = OLD_PRESET[s.preset] || DEFAULT_THEME;
@@ -227,6 +252,12 @@ function applyTheme() {
   r.setProperty('--dot-strong', text + '4d');
   r.setProperty('--weave', text + '0b');
   document.body.dataset.paper = s.paper || 'dot';
+  r.setProperty('--fs', (SIZES.find(x => x[0] === s.size) || SIZES[1])[2]);
+  const font = FONTS.find(x => x.id === s.font) || FONTS[0];
+  loadFont(font);
+  r.setProperty('--font', fontFamily(font));
+  // 数字・英字用のフォントも、すっきりゴシック以外は選んだフォントにそろえる
+  r.setProperty('--font-brand', font.id === 'kaku' ? '"Albert Sans", "Helvetica Neue", Arial, sans-serif' : fontFamily(font));
   r.setProperty('color-scheme', dark ? 'dark' : 'light');
   document.querySelector('meta[name=theme-color]').setAttribute('content', bc.bg);
   document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').setAttribute('content', dark ? 'black' : 'default');
@@ -1119,6 +1150,14 @@ function renderSettings() {
         ${fold('look', '紙', paperName, `<div class="papers">
           ${PAPERS.map(([id, name]) => `<button class="${(s.paper || 'dot') === id ? 'on' : ''}" data-paper-set="${id}"><span class="pv" data-paper="${id}"></span>${name}</button>`).join('')}</div>`)}
       </div>
+      <div class="set-row">
+        ${fold('type', '文字の大きさ', (SIZES.find(x => x[0] === s.size) || SIZES[1])[1], `<div class="seg two">
+          ${SIZES.map(([id, name]) => `<button data-size="${id}" class="${s.size === id ? 'on' : ''}">${name}</button>`).join('')}</div>`)}
+        ${fold('type', 'フォント', esc((FONTS.find(x => x.id === s.font) || FONTS[0]).name), `<div class="font-list">
+          ${FONTS.map(f => { loadFont(f, FONT_SAMPLE); return `<button class="font-opt ${s.font === f.id ? 'on' : ''}" data-font="${f.id}">
+            <span class="fo-name" style="font-family:${esc(fontFamily(f))}">${esc(f.name)}</span>
+            <span class="fo-sample" style="font-family:${esc(fontFamily(f))}">${FONT_SAMPLE}</span></button>`; }).join('')}</div>`)}
+      </div>
 
       ${fold('icon', 'ホーム画面のアイコン', `<img class="f-icon icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="">背景色・テーマカラーに連動`, `
         <div class="icon-panel">
@@ -1156,6 +1195,8 @@ function renderSettings() {
   app.querySelectorAll('[data-bg]').forEach(el => el.onclick = () => update({ bg: el.dataset.bg }));
   app.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => update({ mode: el.dataset.mode }));
   app.querySelectorAll('[data-paper-set]').forEach(el => el.onclick = () => update({ paper: el.dataset.paperSet }));
+  app.querySelectorAll('[data-size]').forEach(el => el.onclick = () => update({ size: el.dataset.size }));
+  app.querySelectorAll('[data-font]').forEach(el => el.onclick = () => update({ font: el.dataset.font }));
   app.querySelectorAll('[data-af]').forEach(el => el.onclick = () => update({ autoFill: el.dataset.af === '1' }));
   // じぶん色：選んでいる間もすぐ画面に反映し、閉じたら一覧を作り直す
   const live = (id, patch) => {
