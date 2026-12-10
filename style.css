@@ -491,3 +491,8 @@ details.fold[open] summary { margin-bottom: 12px; }
   .jumps { gap: 3px; overflow-x: visible; }
   .jumps button { flex: 1 1 0; min-width: 0; padding: 0; }
 }
+/* ===== 辞書・ランダム：‹ 項目名 › で切り替え ===== */
+.folder-title { gap: 7px; justify-content: center; }
+.folder-title .fdot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.folder-title .ft { overflow: hidden; text-overflow: ellipsis; }
+.sw-folder svg { width: 20px; height: 20px; }

@@ -11,6 +11,7 @@ const STORE_KEY = 'vocab-book-v1';
 const I = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
@@ -409,7 +410,9 @@ function renderFolder(id, tab) {
   app.innerHTML = `
     <header class="topbar" id="topbar">
       <div class="topbar-row">
-        <h1 class="center">${esc(f.name)}</h1>
+        ${db.folders.length > 1 ? `<button class="icon-btn sw-folder" data-step="-1" aria-label="前の項目">${I.back}</button>` : ''}
+        <h1 class="center folder-title"><span class="fdot" style="background:${esc(f.color)}"></span><span class="ft">${esc(f.name)}</span></h1>
+        ${db.folders.length > 1 ? `<button class="icon-btn sw-folder" data-step="1" aria-label="次の項目">${I.next}</button>` : ''}
       </div>
       ${tab === 'dict' ? `
       <div class="tools">
@@ -431,6 +434,15 @@ function renderFolder(id, tab) {
       : `<main class="quiz" id="quiz"></main>`}
   `;
 
+
+  // ‹ › で項目を切り替える（最後の次は最初に戻るループ）
+  app.querySelectorAll('.sw-folder').forEach(b => b.onclick = () => {
+    const i = db.folders.findIndex(x => x.id === id);
+    const n = db.folders.length;
+    const next = db.folders[(i + Number(b.dataset.step) + n) % n];
+    go('#/f/' + next.id + (tab === 'quiz' ? '/quiz' : ''), true);
+    window.scrollTo(0, 0);
+  });
 
   if (tab === 'dict') {
     const q = app.querySelector('#q');
