@@ -161,7 +161,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
 .sortseg { flex: 0 0 auto; gap: 4px; }
 .sortseg button { flex: 0 0 auto; padding: 0 9px; height: 30px; font-size: 12px; }
 
-.dict { position: relative; flex: 1; padding: 0 26px 90px 0; }
+.dict { position: relative; flex: 1; padding: 0 0 90px 0; }
 .count { font-size: 11px; color: var(--sub); padding: 10px 16px 4px; letter-spacing: .06em; }
 .count b { font-family: var(--font-brand); font-weight: 500; font-size: 13px; color: var(--accent-text); letter-spacing: 0; }
 .section-h {
@@ -474,3 +474,16 @@ details.fold[open] summary { margin-bottom: 12px; }
 .word.sw-r::before { content: '編集'; justify-content: flex-start; background: var(--accent-text); }
 .word.sw-l::before { content: '削除'; justify-content: flex-end; background: var(--danger); }
 .word.sw-go::before { opacity: 1; }
+/* ===== 検索の下の行ジャンプ（あかさたな… / ABC…） ===== */
+.jumps {
+  display: flex; gap: 4px; margin: 8px -14px -2px; padding: 0 14px 2px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.jumps::-webkit-scrollbar { display: none; }
+.jumps button {
+  flex: 0 0 auto; min-width: 32px; height: 30px; padding: 0 6px; border-radius: 4px;
+  font-family: var(--font-brand), var(--font); font-size: 14px; font-weight: 600; color: var(--accent-text);
+  border: 1px solid var(--border); background: var(--surface);
+}
+.jumps button:disabled { opacity: .35; cursor: default; background: transparent; }
+.jumps button.on { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }

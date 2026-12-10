@@ -424,10 +424,11 @@ function renderFolder(id, tab) {
           <button data-sort="jp" class="${s.sort === 'jp' ? 'on' : ''}">あいう</button>
           <button data-sort="en" class="${s.sort === 'en' ? 'on' : ''}">ABC</button>
         </div>
-      </div>` : ''}
+      </div>
+      <div class="jumps" id="jumps"></div>` : ''}
     </header>
     ${tab === 'dict'
-      ? `<main class="dict" id="list"></main><div class="index-bar" id="idx"></div><div class="index-bubble" id="bubble"></div>
+      ? `<main class="dict" id="list"></main>
          <button class="fab" id="fab" aria-label="単語を追加">${I.plus}</button>`
       : `<main class="quiz" id="quiz"></main>`}
   `;
@@ -447,7 +448,6 @@ function renderFolder(id, tab) {
     });
     app.querySelector('#fab').onclick = () => wordSheet(f);
     renderList(f);
-    setupIndexBar();
   } else {
     renderQuiz(f);
   }
@@ -538,8 +538,7 @@ function renderList(f) {
   } else if (!words.length) {
     list.innerHTML = `<div class="empty"><b>見つかりませんでした</b>「${esc(searchQ)}」に一致する単語はありません。</div>`;
   } else {
-    list.innerHTML = `<div class="count"><b>${words.length}</b> ${q ? '件ヒット' : '語'}　・　タップで意味　→ 編集　← 削除</div>` +
-      groups.map(g => `<section data-sec="${esc(g.k)}"><div class="section-h">${g.label === g.k || g.label === g.k + '行' ? `<span class="ch">${esc(g.k)}</span>${g.label === g.k ? '' : '行'}` : esc(g.label)}</div>${g.items.map(w => wordRow(w, mode, q)).join('')}</section>`).join('');
+    list.innerHTML = groups.map(g => `<section data-sec="${esc(g.k)}"><div class="section-h">${g.label === g.k || g.label === g.k + '行' ? `<span class="ch">${esc(g.k)}</span>${g.label === g.k ? '' : '行'}` : esc(g.label)}</div>${g.items.map(w => wordRow(w, mode, q)).join('')}</section>`).join('');
   }
 
   setupSwipe(list, f);
@@ -559,11 +558,52 @@ function renderList(f) {
     row.replaceWith(nr);
   };
 
-  const idx = document.getElementById('idx');
-  if (idx) {
-    idx.innerHTML = groups.length > 1 ? groups.map(g => `<span data-k="${esc(g.k)}">${esc(g.k)}</span>`).join('') : '';
-  }
+  renderJumps(groups, mode);
 }
+
+/* ---------- 検索の下の行ジャンプ（あかさたな… / ABC…） ----------
+   横にスクロールでき、タップでその行へ飛ぶ。単語がない行は薄く表示 */
+function renderJumps(groups, mode) {
+  const el = document.getElementById('jumps');
+  if (!el) return;
+  const has = new Set(groups.map(g => g.k));
+  const keys = mode === 'jp' ? [...ROWS, '英'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '和'];
+  ['他', '#'].forEach(k => { if (has.has(k)) keys.push(k); });
+  el.innerHTML = keys.map(k => `<button data-jump="${esc(k)}" ${has.has(k) ? '' : 'disabled'}>${esc(k)}</button>`).join('');
+  el.onclick = e => {
+    const b = e.target.closest('[data-jump]');
+    if (!b || b.disabled) return;
+    const sec = document.querySelector(`section[data-sec="${CSS.escape(b.dataset.jump)}"]`);
+    if (!sec) return;
+    jumpLock = Date.now() + 700; // 飛んだ直後は、押した行に印を残す
+    window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY - document.getElementById('topbar').offsetHeight);
+    markJump(b.dataset.jump);
+  };
+  markJump(groups[0] && groups[0].k);
+}
+// いま表示している行のボタンに印をつけ、見える位置まで横に送る
+function markJump(k) {
+  const el = document.getElementById('jumps');
+  if (!el) return;
+  el.querySelectorAll('[data-jump]').forEach(b => {
+    const on = b.dataset.jump === k;
+    b.classList.toggle('on', on);
+    if (on) el.scrollTo({ left: b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
+  });
+}
+let jumpRaf = 0, jumpLock = 0;
+window.addEventListener('scroll', () => {
+  if (jumpRaf || Date.now() < jumpLock || !document.getElementById('jumps')) return;
+  jumpRaf = requestAnimationFrame(() => {
+    jumpRaf = 0;
+    const top = (document.getElementById('topbar')?.offsetHeight || 0) + 4;
+    let cur = null;
+    document.querySelectorAll('#list section[data-sec]').forEach(s => { if (s.getBoundingClientRect().top <= top) cur = s.dataset.sec; });
+    if (!cur) cur = document.querySelector('#list section[data-sec]')?.dataset.sec;
+    const b = document.querySelector('#jumps .on');
+    if (cur && (!b || b.dataset.jump !== cur)) markJump(cur);
+  });
+}, { passive: true });
 
 /* ---------- 単語のスワイプ：右へ＝編集、左へ＝削除 ---------- */
 const SWIPE_GO = 80;
@@ -616,31 +656,6 @@ function setupSwipe(list, f) {
   };
   list.addEventListener('touchend', end);
   list.addEventListener('touchcancel', () => { if (s && s.on) reset(s.row); s = null; });
-}
-
-/* ---------- 右端のインデックスバー（あ/か/さ… A/B/C…） ---------- */
-function setupIndexBar() {
-  const idx = document.getElementById('idx');
-  const bubble = document.getElementById('bubble');
-  if (!idx) return;
-  let last = null;
-  const jump = (x, y) => {
-    const el = document.elementFromPoint(x, y);
-    const k = el && el.dataset && el.dataset.k;
-    if (!k || k === last) return;
-    last = k;
-    const sec = document.querySelector(`section[data-sec="${CSS.escape(k)}"]`);
-    if (!sec) return;
-    const headH = document.getElementById('topbar').offsetHeight;
-    window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY - headH);
-    bubble.textContent = k; bubble.classList.add('show');
-    if (navigator.vibrate) navigator.vibrate(5);
-  };
-  const end = () => { last = null; bubble.classList.remove('show'); };
-  idx.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; jump(t.clientX, t.clientY); }, { passive: false });
-  idx.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; jump(idx.getBoundingClientRect().left + 11, t.clientY); }, { passive: false });
-  idx.addEventListener('touchend', end);
-  idx.addEventListener('mousedown', e => { jump(e.clientX, e.clientY); setTimeout(end, 400); });
 }
 
 /* =========================================================
