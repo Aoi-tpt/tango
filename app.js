@@ -325,8 +325,37 @@ function render() {
   if (r.name === 'folder') renderFolder(r.id, r.tab);
   else if (r.name === 'settings') renderSettings();
   else renderHome();
+  paintTabbar(r);
 }
 
+/* ---------- 画面下のタブ（fellnote と同じ） ---------- */
+const TAB_ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2.5z"/></svg>',
+  dict: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11.5h4"/></svg>',
+  quiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/><path d="M7.5 11a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.5M9.5 17.5v.01"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+const tabbar = document.createElement('nav');
+tabbar.className = 'tabbar';
+tabbar.innerHTML = [['home', '分野'], ['dict', '辞書'], ['quiz', 'ランダム'], ['settings', '設定']]
+  .map(([k, name]) => `<button data-nav="${k}">${TAB_ICONS[k]}<span>${name}</span></button>`).join('');
+document.body.appendChild(tabbar);
+// 辞書・ランダムは、最後に開いた分野（なければ一番上の分野）を表示する
+function navFolder() { return folderById(db.settings.lastFolder) || db.folders[0]; }
+tabbar.addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]');
+  if (!b) return;
+  const k = b.dataset.nav;
+  if (k === 'home') return go('#/');
+  if (k === 'settings') return go('#/settings');
+  const f = navFolder();
+  if (!f) { go('#/'); toast('先に分野を作ってください'); return; }
+  go('#/f/' + f.id + (k === 'quiz' ? '/quiz' : ''));
+});
+function paintTabbar(r) {
+  const cur = r.name === 'folder' ? r.tab : r.name;
+  tabbar.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === cur));
+}
 /* =========================================================
    トップページ（分野フォルダ一覧）
    ========================================================= */
@@ -345,7 +374,6 @@ function renderHome() {
   app.innerHTML = `
     <header class="topbar"><div class="topbar-row">
       <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Word Dictionary</span></h1>
-      <button class="icon-btn" id="btn-settings" aria-label="テーマ・設定">${I.gear}</button>
     </div></header>
     <main class="home-main">
       ${db.folders.length
@@ -357,7 +385,6 @@ function renderHome() {
       </div>
     </main>`;
 
-  app.querySelector('#btn-settings').onclick = () => go('#/settings');
   app.querySelector('#tile-add').onclick = () => folderSheet();
   app.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', e => {
     const ed = e.target.closest('[data-edit-folder]');
@@ -376,18 +403,15 @@ let currentFolderId = null;
 function renderFolder(id, tab) {
   const f = folderById(id);
   if (currentFolderId !== id) { searchQ = ''; flipped = new Set(); currentFolderId = id; quiz = null; }
+  if (db.settings.lastFolder !== id) { db.settings.lastFolder = id; save(); }
   const s = db.settings;
 
   app.innerHTML = `
     <header class="topbar" id="topbar">
       <div class="topbar-row">
-        <button class="back-btn" id="btn-back">${I.back}<span>分野</span></button>
+        <span style="width:40px"></span>
         <h1 class="center">${esc(f.name)}</h1>
         <button class="icon-btn" id="btn-folder-edit" aria-label="分野を編集">${I.more}</button>
-      </div>
-      <div class="seg tabs">
-        <button data-tab="dict" class="${tab === 'dict' ? 'on' : ''}">辞書</button>
-        <button data-tab="quiz" class="${tab === 'quiz' ? 'on' : ''}">ランダム問題</button>
       </div>
       ${tab === 'dict' ? `
       <div class="tools">
@@ -408,9 +432,7 @@ function renderFolder(id, tab) {
       : `<main class="quiz" id="quiz"></main>`}
   `;
 
-  app.querySelector('#btn-back').onclick = () => go('#/');
   app.querySelector('#btn-folder-edit').onclick = () => folderSheet(f);
-  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go('#/f/' + id + (b.dataset.tab === 'quiz' ? '/quiz' : ''), true));
 
   if (tab === 'dict') {
     const q = app.querySelector('#q');
@@ -969,9 +991,7 @@ function renderSettings() {
 
   app.innerHTML = `
     <header class="topbar" id="topbar"><div class="topbar-row">
-      <button class="back-btn" id="btn-back">${I.back}<span>戻る</span></button>
       <h1 class="center">設定</h1>
-      <span style="width:64px"></span>
     </div></header>
     <main class="settings">
       <div class="set-row">
@@ -1011,7 +1031,6 @@ function renderSettings() {
     </main>`;
 
   const update = patch => { Object.assign(s, patch); save(); applyTheme(); renderSettings(); };
-  app.querySelector('#btn-back').onclick = () => go('#/');
   // 同じ行の左右は一緒に開いて一緒に閉じる
   app.querySelectorAll('details.fold > summary').forEach(sm => sm.addEventListener('click', e => {
     e.preventDefault();

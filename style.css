@@ -27,6 +27,7 @@
   --radius: 6px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-h: calc(56px + var(--safe-bottom));
   color-scheme: light;
 }
 
@@ -43,7 +44,7 @@ body {
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
-#app { min-height: 100%; display: flex; flex-direction: column; }
+#app { min-height: 100%; display: flex; flex-direction: column; padding-bottom: var(--tab-h); }
 
 /* ===== 紙（背景の柄） ===== */
 [data-paper="dot"] { background-image: radial-gradient(var(--dot) .7px, transparent .9px); background-size: 16px 16px; }
@@ -100,7 +101,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
 .tabs button.on { background: none; color: var(--accent-text); border-bottom-color: var(--accent-text); }
 
 /* ===== トップ：分野ノート ===== */
-.home-main { padding: 14px 14px calc(var(--safe-bottom) + 24px); flex: 1; }
+.home-main { padding: 14px 14px 24px; flex: 1; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px 10px; font-size: 12px; color: var(--sub); letter-spacing: .08em; }
 .home-head b { font-family: var(--font-brand); font-weight: 500; color: var(--accent-text); font-size: 13px; }
 .folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -160,7 +161,7 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
 .sortseg { flex: 0 0 auto; gap: 4px; }
 .sortseg button { flex: 0 0 auto; padding: 0 9px; height: 30px; font-size: 12px; }
 
-.dict { position: relative; flex: 1; padding: 0 26px calc(var(--safe-bottom) + 90px) 0; }
+.dict { position: relative; flex: 1; padding: 0 26px 90px 0; }
 .count { font-size: 11px; color: var(--sub); padding: 10px 16px 4px; letter-spacing: .06em; }
 .count b { font-family: var(--font-brand); font-weight: 500; font-size: 13px; color: var(--accent-text); letter-spacing: 0; }
 .section-h {
@@ -192,7 +193,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 
 .index-bar {
   position: fixed; right: 2px; z-index: 15;
-  top: calc(var(--head-total, 140px) + 8px); bottom: calc(var(--safe-bottom) + 12px);
+  top: calc(var(--head-total, 140px) + 8px); bottom: calc(var(--tab-h) + 12px);
   width: 22px; display: flex; flex-direction: column; justify-content: center; align-items: center;
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
@@ -206,7 +207,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .index-bubble.show { display: flex; }
 
 .fab {
-  position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 18px); z-index: 30;
+  position: fixed; right: 18px; bottom: calc(var(--tab-h) + 16px); z-index: 30;
   width: 54px; height: 54px; border-radius: 6px; background: var(--accent-fill); color: var(--on-fill);
   display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(60, 50, 40, .22);
 }
@@ -214,7 +215,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .fab svg { width: 26px; height: 26px; }
 
 /* ===== ランダム問題：リング付きの単語カード ===== */
-.quiz { flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(var(--safe-bottom) + 14px); gap: 12px; min-height: 0; overflow-y: auto; }
+.quiz { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 14px; gap: 12px; min-height: 0; overflow-y: auto; }
 /* ランダム問題は画面ぴったり（スクロールなし）。カードが残りの高さに合わせて伸び縮みする */
 #app:has(.quiz) { height: 100vh; height: 100dvh; overflow: hidden; }
 .quiz-opts { display: grid; gap: 8px; }
@@ -269,7 +270,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .stack { display: grid; gap: 10px; }
 
 /* ===== 設定（手帳のページ） ===== */
-.settings { padding: 14px 14px calc(var(--safe-bottom) + 30px); display: grid; gap: 14px; }
+.settings { padding: 14px 14px 24px; display: grid; gap: 14px; }
 .group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(60, 50, 40, .05); }
 .group h2 { font-size: 12px; color: var(--accent-text); font-weight: 500; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--accent); letter-spacing: .1em; }
 .panel { background: transparent; border: 0; padding: 0; }
@@ -361,7 +362,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 
 /* ===== トースト ===== */
 #toast {
-  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 90px); transform: translateX(-50%) translateY(20px);
+  position: fixed; left: 50%; bottom: calc(var(--tab-h) + 80px); transform: translateX(-50%) translateY(20px);
   background: var(--text); color: var(--bg);
   padding: 8px 16px; border-radius: 4px; font-size: 13px; letter-spacing: .04em; opacity: 0; pointer-events: none;
   transition: opacity .2s, transform .2s; z-index: 200; white-space: nowrap;
@@ -448,3 +449,18 @@ details.fold[open] summary { margin-bottom: 12px; }
 .ptr svg { width: 18px; height: 18px; }
 .ptr.ready { color: var(--on-fill); background: var(--accent-fill); border-color: var(--accent-fill); }
 .ptr.spin svg { animation: spin .7s linear infinite; }
+/* ===== 画面下のタブ（fellnote と同じ） ===== */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; justify-content: center;
+  background: var(--surface); border-top: 2px solid var(--accent);
+  padding-bottom: var(--safe-bottom);
+}
+.tabbar button {
+  flex: 1; max-width: 190px; height: 56px; color: var(--sub); border-radius: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; letter-spacing: .04em;
+}
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button.on { color: var(--accent-text); font-weight: 700; background: var(--accent-soft); }
+.tabbar button:active { opacity: .7; }
