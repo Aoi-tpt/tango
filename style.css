@@ -486,4 +486,8 @@ details.fold[open] summary { margin-bottom: 12px; }
   border: 1px solid var(--border); background: var(--surface);
 }
 .jumps button:disabled { opacity: .35; cursor: default; background: transparent; }
-.jumps button.on { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }
+.jumps button.on { background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }/* iPad・パソコン：ボタンを横いっぱいに並べて、横スクロールなしで全部見えるように */
+@media (min-width: 700px) {
+  .jumps { gap: 3px; overflow-x: visible; }
+  .jumps button { flex: 1 1 0; min-width: 0; padding: 0; }
+}

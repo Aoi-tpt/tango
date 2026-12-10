@@ -472,16 +472,16 @@ function buildGroups(words, mode) {
       if (w.jp) {
         const key = norm(w.reading || w.jp);
         add(gyou(key[0]) || '他', key, w);
-      } else add('英', norm(w.en), w);
+      } // 英語だけの単語は ABC 順で表示する
     } else {
       if (w.en) {
         const key = norm(w.en);
         const c = key[0] || '';
         add(/[a-z]/.test(c) ? c.toUpperCase() : '#', key, w);
-      } else add('和', norm(w.reading || w.jp), w);
+      } // 日本語だけの単語はあいう順で表示する
     }
   }
-  const order = mode === 'jp' ? [...ROWS, '他', '英'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#', '和'];
+  const order = mode === 'jp' ? [...ROWS, '他'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
   const labels = { '他': 'その他（よみがな未入力）', '英': '英語のみ', '#': '#', '和': '日本語のみ' };
   return order.filter(k => groups.has(k)).map(k => ({
     k, label: labels[k] || (mode === 'jp' ? k + '行' : k),
@@ -529,12 +529,14 @@ function renderList(f) {
   if (!list) return;
   const mode = db.settings.sort;
   const q = norm(searchQ.trim());
-  const words = f.words.filter(w => matches(w, q));
+  const words = f.words.filter(w => (mode === 'jp' ? w.jp : w.en) && matches(w, q));
   const groups = buildGroups(words, mode);
   lastGroups = groups;
 
   if (!f.words.length) {
     list.innerHTML = `<div class="empty"><b>単語がまだありません</b>右下の「＋」から追加できます。</div>`;
+  } else if (!words.length && !q) {
+    list.innerHTML = `<div class="empty"><b>${mode === 'jp' ? '日本語' : '英語'}の単語がありません</b>${mode === 'jp' ? '「ABC」' : '「あいう」'}に切り替えると表示されます。</div>`;
   } else if (!words.length) {
     list.innerHTML = `<div class="empty"><b>見つかりませんでした</b>「${esc(searchQ)}」に一致する単語はありません。</div>`;
   } else {
@@ -567,7 +569,7 @@ function renderJumps(groups, mode) {
   const el = document.getElementById('jumps');
   if (!el) return;
   const has = new Set(groups.map(g => g.k));
-  const keys = mode === 'jp' ? [...ROWS, '英'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '和'];
+  const keys = mode === 'jp' ? [...ROWS] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   ['他', '#'].forEach(k => { if (has.has(k)) keys.push(k); });
   el.innerHTML = keys.map(k => `<button data-jump="${esc(k)}" ${has.has(k) ? '' : 'disabled'}>${esc(k)}</button>`).join('');
   el.onclick = e => {
