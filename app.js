@@ -616,7 +616,7 @@ window.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-/* ---------- 単語のスワイプ：右へ＝編集、左へ＝削除 ---------- */
+/* ---------- 単語のスワイプ：左へ＝編集、右へ＝削除 ---------- */
 const SWIPE_GO = 80;
 let swipeJustEnded = false;
 function deleteWord(f, w) {
@@ -662,7 +662,7 @@ function setupSwipe(list, f) {
     const w = f.words.find(x => x.id === row.dataset.w);
     reset(row);
     if (!w || Math.abs(dx) < SWIPE_GO) return;
-    if (dx > 0) wordSheet(f, w);
+    if (dx < 0) wordSheet(f, w);
     else setTimeout(() => deleteWord(f, w), 220);
   };
   list.addEventListener('touchend', end);
