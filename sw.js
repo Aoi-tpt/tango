@@ -1,6 +1,6 @@
 // オフラインでも開けるようにアプリ本体をキャッシュする
 // 更新を配信するときは VERSION を上げる
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'tangocho-' + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
                'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
@@ -18,6 +18,7 @@ self.addEventListener('activate', e => {
 // ネット優先・失敗したらキャッシュ（更新がすぐ反映され、圏外でも使える）
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // 翻訳・Wikipedia はそのまま通す
   e.respondWith(
     fetch(e.request)
       .then(res => {

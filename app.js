@@ -18,6 +18,7 @@ const I = {
   pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20L20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" opacity=".7"/></svg>',
   circle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="7.5"/></svg>',
 };
 
@@ -101,7 +102,7 @@ function sampleData() {
         w('', '', 'ASAP', 'as soon as possible の略。「できるだけ早く」。'),
       ],
     }],
-    settings: { mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' },
+    settings: { mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true },
   };
 }
 
@@ -111,7 +112,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     db = raw ? JSON.parse(raw) : sampleData();
   } catch (e) { db = sampleData(); }
-  db.settings = Object.assign({ mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all' }, db.settings || {});
+  db.settings = Object.assign({ mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
   db.settings.custom = Object.assign({ light: {}, dark: {} }, db.settings.custom || {});
   db.folders = db.folders || [];
   save();
@@ -631,6 +632,47 @@ function folderSheet(f) {
   });
 }
 
+/* ---------- 翻訳・意味の自動入力 ----------
+   翻訳: MyMemory（無料・キー不要）／ 意味: 日本語版 Wikipedia の要約
+   どちらも失敗したら何もしない（手入力はいつでもできる） */
+async function fetchJSON(url, ms = 7000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal });
+    return r.ok ? await r.json() : null;
+  } finally { clearTimeout(t); }
+}
+const hasJa = s => /[぀-ヿ㐀-鿿]/.test(s || '');
+async function translate(text, from, to) {
+  try {
+    const j = await fetchJSON(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`);
+    let out = (j && j.responseStatus == 200 && j.responseData && j.responseData.translatedText || '').trim();
+    if (!out || /MYMEMORY|QUERY LENGTH|INVALID/i.test(out)) return '';
+    out = out.replace(/[.。]$/, '');
+    if (to === 'en' && /^[A-Z][A-Z\s-]{4,}$/.test(out)) out = out.toLowerCase();
+    else if (to === 'en' && /^[A-Z][a-z]/.test(out)) out = out[0].toLowerCase() + out.slice(1);
+    if (to === 'ja' && !hasJa(out)) return '';
+    if (to === 'en' && hasJa(out)) return '';
+    if (out.toLowerCase() === text.toLowerCase()) return '';
+    return out;
+  } catch (e) { return ''; }
+}
+async function wikiSummary(term) {
+  try {
+    const j = await fetchJSON(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(term)}?redirect=true`);
+    if (!j || !j.extract || j.type === 'no-extract') return null;
+    const first = j.extract.split('\n')[0].trim();
+    const sents = first.match(/[^。]+。?/g) || [first];
+    let out = '';
+    for (const s of sents) { if (out && (out.length >= 45 || out.length + s.length > 180)) break; out += s; }
+    // 冒頭の「予算（よさん）とは…」からよみがなを拾う
+    const m = first.match(/^([^（(]{1,30})[（(]([ぁ-んゔー・\s]+)[、，,）)]/);
+    const reading = m ? m[2].replace(/[\s・]/g, '') : '';
+    return { text: out.length > 200 ? out.slice(0, 198) + '…' : out, title: j.title || term, reading, head: m ? m[1].trim() : '' };
+  } catch (e) { return null; }
+}
+
 /* ---------- 単語の追加・編集 ---------- */
 function wordSheet(f, w) {
   const editing = !!w;
@@ -645,7 +687,12 @@ function wordSheet(f, w) {
       <div class="field"><label>よみがな</label><input type="text" id="w-rd" value="${esc(w?.reading || '')}" placeholder="例：りんぎ"></div>
     </div>
     <div class="field"><label>英語</label><input type="text" id="w-en" value="${esc(w?.en || '')}" placeholder="例：approval request" autocapitalize="off"></div>
-    <div class="field"><label>意味（裏面）</label><textarea id="w-mean" placeholder="意味・説明・例文など">${esc(w?.meaning || '')}</textarea></div>
+    <div class="field">
+      <div class="label-row"><label for="w-mean">意味（裏面）</label>
+        <button class="mini-btn" id="w-auto" type="button">${I.sparkle}<span>${editing && w.meaning ? '意味を取り直す' : '自動で調べる'}</span></button></div>
+      <textarea id="w-mean" placeholder="${db.settings.autoFill ? '単語を入力すると自動で意味が入ります。自由に書き換えOK' : '意味・説明・例文など'}">${esc(w?.meaning || '')}</textarea>
+      <div class="auto-status" id="w-st"></div>
+    </div>
     <div class="err" id="w-err"></div>
     <p class="note" style="margin:-2px 4px 12px">日本語か英語のどちらかがあればOK。両方入れると「あいう順」「ABC順」どちらにも並びます。漢字の単語はよみがなを入れると、あいうえお順に正しく並びます。</p>
     ${editing
@@ -668,6 +715,47 @@ function wordSheet(f, w) {
       else f.words.push(Object.assign({ id: uid(), mastered: false, createdAt: Date.now() }, v));
       save();
     };
+    // ---- 自動入力（空欄だけ埋める。ボタンを押したときは意味を取り直す） ----
+    let autoJob = 0;
+    const st = $('#w-st');
+    const mark = (sel, val) => { const el = $(sel); el.value = val; el.classList.add('auto'); };
+    ['#w-jp', '#w-en', '#w-mean', '#w-rd'].forEach(s => $(s).addEventListener('input', () => $(s).classList.remove('auto')));
+    const autoFill = async force => {
+      const jp0 = $('#w-jp').value.trim(), en0 = $('#w-en').value.trim();
+      if (!jp0 && !en0) { if (force) st.textContent = '先に日本語か英語を入力してください'; return; }
+      const needEn = jp0 && !en0, needJp = en0 && !jp0, needMean = force || !$('#w-mean').value.trim();
+      if (!needEn && !needJp && !needMean) return;
+      if (!navigator.onLine) { st.textContent = 'オフラインのため自動入力できません。手入力してください。'; return; }
+      const job = ++autoJob;
+      const stale = () => job !== autoJob || $('#w-jp').value.trim() !== jp0 || $('#w-en').value.trim() !== en0;
+      st.classList.add('busy'); st.textContent = '調べています…';
+      let jpT = '', enT = '', mean = '', src = '', rd = '', rdHead = '';
+      if (needEn) enT = await translate(jp0, 'ja', 'en');
+      if (needJp) jpT = await translate(en0, 'en', 'ja');
+      if (stale()) { if (job === autoJob) { st.classList.remove('busy'); st.textContent = ''; } return; }
+      if (needMean) {
+        for (const term of [...new Set([jp0, jpT, en0].filter(Boolean))]) {
+          const r = await wikiSummary(term);
+          if (r) { mean = r.text; src = r.title; rd = r.reading; rdHead = r.head; }
+          if (mean || job !== autoJob) break;
+        }
+        if (!mean) mean = en0 ? (jpT || '') : (enT ? `英語：${enT}` : '');
+      }
+      if (stale()) { if (job === autoJob) { st.classList.remove('busy'); st.textContent = ''; } return; }
+      const got = [];
+      if (enT && !$('#w-en').value.trim()) { mark('#w-en', enT); got.push('英語'); }
+      if (jpT && !$('#w-jp').value.trim()) { mark('#w-jp', jpT); got.push('日本語'); }
+      if (mean && (force || !$('#w-mean').value.trim())) { mark('#w-mean', mean); got.push('意味'); }
+      const jpNow = $('#w-jp').value.trim();
+      if (rd && rdHead === jpNow && !isKana(jpNow) && !$('#w-rd').value.trim()) { mark('#w-rd', rd); got.push('よみがな'); }
+      st.classList.remove('busy');
+      st.textContent = got.length
+        ? `${got.join('・')}を自動で入れました${src && got.includes('意味') ? `（意味は Wikipedia「${src}」より）` : ''}。そのまま自由に書き換えられます。`
+        : '自動では見つかりませんでした。手入力してください。';
+    };
+    $('#w-auto').onclick = () => autoFill(true);
+    if (db.settings.autoFill) ['#w-jp', '#w-en'].forEach(s => $(s).addEventListener('change', () => autoFill(false)));
+
     $('[data-close]').onclick = () => closeSheet();
     $('#w-save').onclick = () => {
       const v = read(); if (!v) return;
@@ -676,7 +764,8 @@ function wordSheet(f, w) {
     $('#w-next')?.addEventListener('click', () => {
       const v = read(); if (!v) return;
       commit(v); renderList(f); toast('追加しました');
-      ['#w-jp', '#w-rd', '#w-en', '#w-mean'].forEach(s => $(s).value = '');
+      ['#w-jp', '#w-rd', '#w-en', '#w-mean'].forEach(s => { $(s).value = ''; $(s).classList.remove('auto'); });
+      autoJob++; st.classList.remove('busy'); st.textContent = '';
       $('#w-err').textContent = '';
       $('#w-jp').focus();
     });
@@ -757,6 +846,14 @@ function renderSettings() {
         ${editMode !== resolvedMode() ? `<p class="note">いまは${resolvedMode() === 'dark' ? 'ダーク' : 'ライト'}表示中のため、この調整は${editMode === 'dark' ? 'ダーク' : 'ライト'}表示のときに反映されます。</p>` : ''}
       </section>
 
+      <section class="group"><h2>単語の自動入力</h2>
+        <div class="seg">
+          <button data-af="1" class="${s.autoFill ? 'on' : ''}">オン</button>
+          <button data-af="0" class="${s.autoFill ? '' : 'on'}">オフ</button>
+        </div>
+        <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>
+      </section>
+
       <section class="group"><h2>データ</h2>
         <div class="row-btns">
           <button class="btn" id="export">バックアップを保存</button>
@@ -772,6 +869,7 @@ function renderSettings() {
   app.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
     s.preset = b.dataset.preset; s.custom = { light: {}, dark: {} }; save(); applyTheme(); renderSettings();
   });
+  app.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { s.autoFill = b.dataset.af === '1'; save(); renderSettings(); });
   app.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { editMode = b.dataset.em; renderSettings(); });
   app.querySelectorAll('[data-key]').forEach(inp => {
     inp.addEventListener('input', () => {
