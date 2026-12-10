@@ -607,3 +607,5 @@ details.fold[open] summary { margin-bottom: 12px; }
 .tool-row .icon-panel { flex-direction: column; align-items: flex-start; gap: 10px; }
 .tool-row .seg { flex-wrap: wrap; }
 @media (min-width: 700px) { .tool-row .icon-panel { flex-direction: row; align-items: center; } }
+/* トップの見出しの右端に、小さめの「単語帳辞書」 */
+.brand-sub { margin-left: auto; flex-shrink: 0; padding-left: 10px; font-size: calc(12px * var(--fs)); color: var(--sub); letter-spacing: .14em; white-space: nowrap; }

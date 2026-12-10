@@ -412,6 +412,7 @@ function renderHome() {
   app.innerHTML = `
     <header class="topbar"><div class="topbar-row">
       <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Word Dictionary</span></h1>
+      <span class="brand-sub">単語帳辞書</span>
     </div></header>
     <main class="home-main">
       ${db.folders.length
