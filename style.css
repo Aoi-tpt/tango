@@ -595,3 +595,8 @@ details.fold[open] summary { margin-bottom: 12px; }
 .welcome .note { margin: 0; }
 .welcome-q { margin: 4px 0 0; font-weight: 700; font-size: calc(14px * var(--fs)); }
 .welcome .row-btns .btn { flex: 1; }
+/* アカウント・同期とバックアップを左右に並べる（狭い列ではボタンを縦に） */
+.acct-row .row-btns { grid-template-columns: 1fr; }
+.acct-row .g-btn { padding-left: 8px; padding-right: 8px; gap: 6px; }
+.acct-row .or span { white-space: nowrap; }
+@media (min-width: 700px) { .acct-row .row-btns { grid-template-columns: 1fr 1fr; } }

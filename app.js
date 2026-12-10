@@ -1288,15 +1288,16 @@ function renderSettings() {
         </div>
         <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>`)}
 
+      <div class="set-row acct-row">
       ${fold('acct', 'アカウント・同期', cloudSummary(), `<div class="cl-panel">${cloudPanel()}</div>`)}
-
-      ${fold('data', 'データのバックアップ', '保存・復元', `
+      ${fold('acct', 'データのバックアップ', '保存・復元', `
         <div class="row-btns">
           <button class="btn" id="export">バックアップを保存</button>
           <button class="btn" id="import">バックアップから復元</button>
         </div>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
         <p class="note">${cloud.user ? 'ログイン中は、単語がクラウドにも保存されています。念のため、ときどき「バックアップを保存」でファイルに書き出しておくと安心です。' : 'ログインしていない間、単語はこの端末の中だけに保存されます。機種変更の前などに「バックアップを保存」でファイルに書き出しておくと安心です。'}</p>`)}
+      </div>
     </main>`;
 
   const update = patch => { Object.assign(s, patch); save(); applyTheme(); renderSettings(); };
