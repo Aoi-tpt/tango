@@ -24,6 +24,7 @@ const I = {
 
 /* ---------- テーマ ---------- */
 const PRESETS = [
+  { id: 'greige',   name: 'グレージュ', light: { bg: '#f6f4f0', text: '#33302c', accent: '#a8988a' }, dark: { bg: '#1c1c1e', text: '#ecebe8', accent: '#b9a999' } },
   { id: 'mist',     name: 'ミスト', icon: { hue: 182, sat: 1 }, light: { bg: '#eef3f2', text: '#1f3433', accent: '#4f8583' }, dark: { bg: '#0f1716', text: '#e3eeed', accent: '#86bcb8' } },
   { id: 'standard', name: '標準',   light: { bg: '#f6f6f3', text: '#1d1d1f', accent: '#2f6fde' }, dark: { bg: '#111214', text: '#f2f2f4', accent: '#5b9bff' } },
   { id: 'washi',    name: '和紙',   light: { bg: '#f4ecdf', text: '#3b2f22', accent: '#b0602c' }, dark: { bg: '#1d1813', text: '#eadfcd', accent: '#e0965a' } },
@@ -35,8 +36,9 @@ const PRESETS = [
   { id: 'mono',     name: 'モノクロ', light: { bg: '#ffffff', text: '#111111', accent: '#111111' }, dark: { bg: '#000000', text: '#f5f5f5', accent: '#f5f5f5' } },
 ];
 
-const FOLDER_COLORS = ['#e5484d', '#f76b15', '#f5a524', '#46a758', '#12a594', '#0091ff',
-                       '#3e63dd', '#8e4ec6', '#d6409f', '#8d6e63', '#607d8b', '#2b2b2b'];
+const FOLDER_COLORS = ['#c97b74', '#d49a6a', '#cfae5f', '#8fae7e', '#6fa3a0', '#7d9cc4',
+                       '#8b86c2', '#b08cb8', '#d39bb0', '#a08c7a', '#8a969e', '#5b5753'];
+const PAPERS = [['plain', '無地'], ['dot', 'ドット'], ['rule', '罫線'], ['grid', '方眼'], ['cloth', '布']];
 
 /* ---------- 色ユーティリティ ---------- */
 function hexToRgb(h) {
@@ -91,7 +93,7 @@ function sampleData() {
   return {
     version: 1,
     folders: [{
-      id: uid(), name: 'ビジネス用語', color: '#3e63dd', createdAt: Date.now(),
+      id: uid(), name: 'ビジネス用語', color: '#7d9cc4', createdAt: Date.now(),
       words: [
         w('アジェンダ', '', 'agenda', '会議で話し合う議題や予定。また、その一覧。'),
         w('エビデンス', '', 'evidence', '根拠・裏付けとなる証拠や資料。'),
@@ -102,7 +104,7 @@ function sampleData() {
         w('', '', 'ASAP', 'as soon as possible の略。「できるだけ早く」。'),
       ],
     }],
-    settings: { mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true },
+    settings: { mode: 'auto', preset: 'greige', paper: 'dot', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true },
   };
 }
 
@@ -112,7 +114,7 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     db = raw ? JSON.parse(raw) : sampleData();
   } catch (e) { db = sampleData(); }
-  db.settings = Object.assign({ mode: 'auto', preset: 'mist', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
+  db.settings = Object.assign({ mode: 'auto', preset: 'greige', paper: 'dot', custom: { light: {}, dark: {} }, sort: 'jp', quizDir: 'front', quizScope: 'all', autoFill: true }, db.settings || {});
   db.settings.custom = Object.assign({ light: {}, dark: {} }, db.settings.custom || {});
   db.folders = db.folders || [];
   save();
@@ -140,8 +142,15 @@ function applyTheme() {
   r.setProperty('--accent', c.accent);
   r.setProperty('--surface', dark ? mix(c.bg, c.text, 0.07) : mix(c.bg, '#ffffff', 0.75));
   r.setProperty('--sub', mix(c.text, c.bg, 0.45));
-  r.setProperty('--border', mix(c.text, c.bg, 0.86));
-  r.setProperty('--fill', mix(c.text, c.bg, 0.92));
+  r.setProperty('--border', mix(c.text, c.bg, dark ? 0.82 : 0.88));
+  r.setProperty('--fill', mix(c.text, c.bg, 0.93));
+  const surface = dark ? mix(c.bg, c.text, 0.07) : mix(c.bg, '#ffffff', 0.75);
+  r.setProperty('--accent-soft', mix(surface, c.accent, dark ? 0.22 : 0.18));
+  r.setProperty('--accent-text', mix(c.accent, c.text, dark ? 0.15 : 0.35));
+  r.setProperty('--dot', c.text + '21');
+  r.setProperty('--dot-strong', c.text + '4d');
+  r.setProperty('--weave', c.text + '0b');
+  document.body.dataset.paper = db.settings.paper || 'dot';
   r.setProperty('--on-accent', isLight(c.accent) ? '#111111' : '#ffffff');
   r.setProperty('color-scheme', dark ? 'dark' : 'light');
   document.querySelector('meta[name=theme-color]').setAttribute('content', c.bg);
@@ -253,22 +262,23 @@ function renderHome() {
     const n = f.words.length;
     const m = f.words.filter(w => w.mastered).length;
     const pct = n ? Math.round(m / n * 100) : 0;
-    return `<div class="folder ${isLight(f.color) ? 'dark-text' : ''}" style="background:${esc(f.color)}" data-open="${f.id}" role="button" tabindex="0">
-      <span class="tab-ear"></span>
-      <button class="more" data-edit-folder="${f.id}" aria-label="フォルダを編集">${I.more}</button>
+    return `<div class="folder" style="--fc:${esc(f.color)}" data-open="${f.id}" role="button" tabindex="0">
+      <button class="more" data-edit-folder="${f.id}" aria-label="分野を編集">${I.more}</button>
       <div class="fname">${esc(f.name)}</div>
-      <div class="fmeta"><span>${n}語</span><span class="bar"><i style="width:${pct}%"></i></span><span>${pct}%</span></div>
+      <div class="fmeta"><span><span class="num">${n}</span>語</span><span class="bar"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span></div>
     </div>`;
   }).join('');
 
   app.innerHTML = `
     <header class="topbar"><div class="topbar-row">
-      <h1>単語帳</h1>
+      <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Tango</span><span class="jp">単語帳</span></h1>
       <button class="icon-btn" id="btn-settings" aria-label="テーマ・設定">${I.gear}</button>
       <button class="icon-btn" id="btn-add-folder" aria-label="分野を追加">${I.plus}</button>
     </div></header>
     <main class="home-main">
-      ${db.folders.length ? '' : '<div class="empty"><b>分野がまだありません</b>「＋」から、ビジネス用語・英語などの分野を作りましょう。</div>'}
+      ${db.folders.length
+        ? `<div class="home-head"><span>分野</span><span><b>${db.folders.reduce((s, f) => s + f.words.length, 0)}</b> 語</span></div>`
+        : '<div class="empty"><b>分野がまだありません</b>「＋」から、ビジネス用語・英語などの分野を作りましょう。</div>'}
       <div class="folder-grid">
         ${tiles}
         <button class="folder add" id="tile-add">${I.plus}<span>分野を追加</span></button>
@@ -435,8 +445,8 @@ function renderList(f) {
   } else if (!words.length) {
     list.innerHTML = `<div class="empty"><b>見つかりませんでした</b>「${esc(searchQ)}」に一致する単語はありません。</div>`;
   } else {
-    list.innerHTML = `<div class="count">${q ? words.length + '件ヒット' : words.length + '語'}　<span style="opacity:.8">タップで意味を表示</span></div>` +
-      groups.map(g => `<section data-sec="${esc(g.k)}"><div class="section-h">${esc(g.label)}</div>${g.items.map(w => wordRow(w, mode, q)).join('')}</section>`).join('');
+    list.innerHTML = `<div class="count"><b>${words.length}</b> ${q ? '件ヒット' : '語'}　・　タップで意味を表示</div>` +
+      groups.map(g => `<section data-sec="${esc(g.k)}"><div class="section-h">${g.label === g.k || g.label === g.k + '行' ? `<span class="ch">${esc(g.k)}</span>${g.label === g.k ? '' : '行'}` : esc(g.label)}</div>${g.items.map(w => wordRow(w, mode, q)).join('')}</section>`).join('');
   }
 
   list.onclick = e => {
@@ -537,7 +547,7 @@ function renderQuiz(f) {
     const front = s.quizDir === 'front' ? termFace : meanFace;
     const back = s.quizDir === 'front' ? meanFace : termFace;
     body = `
-      <div class="quiz-top"><span>${quiz.i + 1} / ${total}</span><span>○ ${quiz.ok.length}　✕ ${quiz.ng.length}</span>
+      <div class="quiz-top"><span><b>${quiz.i + 1}</b> / ${total}</span><span>○ ${quiz.ok.length}　✕ ${quiz.ng.length}</span>
         <button class="link-btn" id="reshuffle">${'シャッフル'}</button></div>
       <div class="progress"><i style="width:${quiz.i / total * 100}%"></i></div>
       <div class="card-wrap"><div class="card ${quiz.flipped ? 'flipped' : ''}" id="card">
@@ -819,6 +829,12 @@ function renderSettings() {
         </div></div>
       </section>
 
+      <section class="group"><h2>紙</h2>
+        <div class="papers">
+          ${PAPERS.map(([id, name]) => `<button class="${(s.paper || 'dot') === id ? 'on' : ''}" data-paper-set="${id}"><span class="pv" data-paper="${id}"></span>${name}</button>`).join('')}
+        </div>
+      </section>
+
       <section class="group"><h2>ホーム画面のアイコン</h2>
         <div class="panel icon-panel">
           <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="64" height="64">
@@ -869,6 +885,7 @@ function renderSettings() {
   app.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
     s.preset = b.dataset.preset; s.custom = { light: {}, dark: {} }; save(); applyTheme(); renderSettings();
   });
+  app.querySelectorAll('[data-paper-set]').forEach(b => b.onclick = () => { s.paper = b.dataset.paperSet; save(); applyTheme(); renderSettings(); });
   app.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { s.autoFill = b.dataset.af === '1'; save(); renderSettings(); });
   app.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { editMode = b.dataset.em; renderSettings(); });
   app.querySelectorAll('[data-key]').forEach(inp => {
