@@ -180,12 +180,9 @@ input, textarea, select { font: inherit; font-size: 16px; color: var(--text); }
 .word .main { font-size: 17px; font-weight: 500; line-height: 1.35; word-break: break-word; }
 .word .sub { font-size: 12.5px; color: var(--sub); margin-top: 1px; word-break: break-word; }
 .word .sub .en { font-family: var(--font-brand); }
-/* 裏面：罫線入りのカード */
-.word.back .inner {
-  margin-left: -16px; padding-left: 16px; border-bottom-style: dashed;
-  background: var(--surface) linear-gradient(to bottom, transparent 23px, color-mix(in srgb, var(--accent) 16%, transparent) 23px) 0 9px / 100% 24px;
-}
-.word .meaning { font-size: 15px; line-height: 24px; white-space: pre-wrap; word-break: break-word; }
+/* 裏面：無地のカード */
+.word.back .inner { margin-left: -16px; padding-left: 16px; border-bottom-style: dashed; background: var(--surface); }
+.word .meaning { font-size: 15px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 .word .meaning-label { font-size: 11px; color: var(--accent-text); font-weight: 700; letter-spacing: .06em; line-height: 1.6; }
 .word .chk { width: 17px; height: 17px; color: var(--ok); flex-shrink: 0; }
 .word .edit { width: 34px; height: 34px; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--accent-text); flex-shrink: 0; }
@@ -217,7 +214,9 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .fab svg { width: 26px; height: 26px; }
 
 /* ===== ランダム問題：リング付きの単語カード ===== */
-.quiz { flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(var(--safe-bottom) + 14px); gap: 12px; min-height: 0; }
+.quiz { flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(var(--safe-bottom) + 14px); gap: 12px; min-height: 0; overflow-y: auto; }
+/* ランダム問題は画面ぴったり（スクロールなし）。カードが残りの高さに合わせて伸び縮みする */
+#app:has(.quiz) { height: 100vh; height: 100dvh; overflow: hidden; }
 .quiz-opts { display: grid; gap: 8px; }
 .opt-row { display: flex; align-items: center; gap: 10px; }
 .opt-row label { font-size: 12px; color: var(--sub); width: 40px; flex-shrink: 0; letter-spacing: .06em; }
@@ -226,7 +225,7 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
 .quiz-top b { font-size: 15px; font-weight: 600; color: var(--accent-text); }
 .progress { height: 2px; background: var(--border); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
-.card-wrap { flex: 0 1 auto; height: clamp(240px, 50vh, 400px); perspective: 1200px; display: flex; position: relative; }
+.card-wrap { flex: 1 1 auto; min-height: 180px; max-height: 400px; perspective: 1200px; display: flex; position: relative; }
 .card { flex: 1; position: relative; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.7,.3,1); cursor: pointer; }
 .card.flipped { transform: rotateY(180deg); }
 .card .face {
@@ -245,14 +244,11 @@ mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--acc
   border: 2.5px solid color-mix(in srgb, var(--sub) 70%, var(--bg)); border-bottom-color: transparent; border-right-color: transparent;
   transform: rotate(20deg);
 }
-.card .face.back {
-  transform: rotateY(180deg);
-  background: var(--surface) linear-gradient(to bottom, transparent 31px, color-mix(in srgb, var(--accent) 18%, transparent) 31px) 0 0 / 100% 32px;
-}
+.card .face.back { transform: rotateY(180deg); }
 .card .tag { position: absolute; top: 14px; left: 40px; font-size: 11px; font-weight: 500; color: var(--accent-text); letter-spacing: .12em; }
 .card .big { font-size: 30px; font-weight: 700; line-height: 1.3; word-break: break-word; }
 .card .small { font-family: var(--font-brand); font-size: 15px; color: var(--sub); margin-top: 8px; word-break: break-word; }
-.card .mean { font-size: 18px; line-height: 32px; white-space: pre-wrap; word-break: break-word; }
+.card .mean { font-size: 18px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
 .card .hint { position: absolute; bottom: 12px; font-size: 11px; color: var(--sub); letter-spacing: .08em; }
 .quiz-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn {
@@ -414,3 +410,27 @@ details.fold[open] summary { margin-bottom: 12px; }
 .seg.v button { flex: none; }
 .fold .papers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fold .papers .pv { height: 40px; }
+/* ===== iPad・パソコン：中身を中央にまとめ、広い画面では列を増やす ===== */
+:root { --page: 880px; --gutter: max(0px, calc((100vw - var(--page)) / 2)); }
+.topbar { padding-left: calc(var(--gutter) + 14px); padding-right: calc(var(--gutter) + 14px); }
+.home-main, .settings, .dict { width: 100%; max-width: var(--page); margin-left: auto; margin-right: auto; }
+.quiz { width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; }
+.index-bar { right: calc(var(--gutter) + 2px); }
+.fab { right: calc(var(--gutter) + 18px); }
+@media (min-width: 760px) {
+  .folder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .folder { min-height: 120px; }
+  .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .settings > .set-row { grid-column: 1 / -1; }
+  .card-wrap { max-height: 440px; }
+  .card .big { font-size: 36px; }
+  .sheet-backdrop { align-items: center; }
+  .sheet { border-radius: 10px; max-height: 88vh; }
+  .quiz-hint { display: block; }
+}
+.quiz-hint { display: none; text-align: center; font-size: 11px; color: var(--sub); letter-spacing: .06em; margin-top: -4px; }
+@media (hover: none) { .quiz-hint { display: none !important; } }
+@media (hover: hover) {
+  .folder:hover, .btn:hover, .icon-btn:hover, .word:hover .inner { filter: brightness(.98); }
+  .card { cursor: pointer; }
+}

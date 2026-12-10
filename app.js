@@ -630,7 +630,8 @@ function renderQuiz(f) {
       <div class="quiz-btns">
         <button class="btn ng" id="ans-ng">${I.x} まだ</button>
         <button class="btn okb" id="ans-ok">${I.circle} 覚えた</button>
-      </div>`;
+      </div>
+      <div class="quiz-hint">スペースでめくる ・ ← まだ ・ → 覚えた</div>`;
   }
   el.innerHTML = opts + body;
 
@@ -651,6 +652,15 @@ function renderQuiz(f) {
   el.querySelector('#retry-ng')?.addEventListener('click', () => { startQuiz(f, quiz.ng.slice()); renderQuiz(f); });
   el.querySelector('#retry-all')?.addEventListener('click', () => { startQuiz(f); renderQuiz(f); });
 }
+// パソコン用：スペース／Enter でめくる、← まだ、→ 覚えた
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select') || document.querySelector('.sheet') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const card = document.querySelector('#quiz #card');
+  if (!card) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); card.click(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); document.getElementById('ans-ok')?.click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('ans-ng')?.click(); }
+});
 
 /* =========================================================
    ボトムシート（追加・編集）
