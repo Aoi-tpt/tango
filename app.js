@@ -409,9 +409,7 @@ function renderFolder(id, tab) {
   app.innerHTML = `
     <header class="topbar" id="topbar">
       <div class="topbar-row">
-        <span style="width:40px"></span>
         <h1 class="center">${esc(f.name)}</h1>
-        <button class="icon-btn" id="btn-folder-edit" aria-label="項目を編集">${I.more}</button>
       </div>
       ${tab === 'dict' ? `
       <div class="tools">
@@ -433,7 +431,6 @@ function renderFolder(id, tab) {
       : `<main class="quiz" id="quiz"></main>`}
   `;
 
-  app.querySelector('#btn-folder-edit').onclick = () => folderSheet(f);
 
   if (tab === 'dict') {
     const q = app.querySelector('#q');
