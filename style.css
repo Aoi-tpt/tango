@@ -464,3 +464,13 @@ details.fold[open] summary { margin-bottom: 12px; }
 .tabbar button svg { width: 24px; height: 24px; }
 .tabbar button.on { color: var(--accent-text); font-weight: 700; background: var(--accent-soft); }
 .tabbar button:active { opacity: .7; }
+/* ===== 単語のスワイプ（右へ＝編集、左へ＝削除） ===== */
+.word { position: relative; overflow: hidden; touch-action: pan-y; }
+.word.swiping .inner { position: relative; z-index: 1; background: var(--surface); }
+.word.swiping::before {
+  position: absolute; inset: 0; display: flex; align-items: center; padding: 0 22px;
+  font-size: 13px; font-weight: 700; letter-spacing: .1em; color: #fff; opacity: .55; transition: opacity .12s;
+}
+.word.sw-r::before { content: '編集'; justify-content: flex-start; background: var(--accent-text); }
+.word.sw-l::before { content: '削除'; justify-content: flex-end; background: var(--danger); }
+.word.sw-go::before { opacity: 1; }

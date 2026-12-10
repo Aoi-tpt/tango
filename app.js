@@ -337,10 +337,10 @@ const TAB_ICONS = {
 };
 const tabbar = document.createElement('nav');
 tabbar.className = 'tabbar';
-tabbar.innerHTML = [['home', '分野'], ['dict', '辞書'], ['quiz', 'ランダム'], ['settings', '設定']]
+tabbar.innerHTML = [['home', '項目'], ['dict', '辞書'], ['quiz', 'ランダム'], ['settings', '設定']]
   .map(([k, name]) => `<button data-nav="${k}">${TAB_ICONS[k]}<span>${name}</span></button>`).join('');
 document.body.appendChild(tabbar);
-// 辞書・ランダムは、最後に開いた分野（なければ一番上の分野）を表示する
+// 辞書・ランダムは、最後に開いた項目（なければ一番上の項目）を表示する
 function navFolder() { return folderById(db.settings.lastFolder) || db.folders[0]; }
 tabbar.addEventListener('click', e => {
   const b = e.target.closest('[data-nav]');
@@ -349,7 +349,7 @@ tabbar.addEventListener('click', e => {
   if (k === 'home') return go('#/');
   if (k === 'settings') return go('#/settings');
   const f = navFolder();
-  if (!f) { go('#/'); toast('先に分野を作ってください'); return; }
+  if (!f) { go('#/'); toast('先に項目を作ってください'); return; }
   go('#/f/' + f.id + (k === 'quiz' ? '/quiz' : ''));
 });
 function paintTabbar(r) {
@@ -357,7 +357,7 @@ function paintTabbar(r) {
   tabbar.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === cur));
 }
 /* =========================================================
-   トップページ（分野フォルダ一覧）
+   トップページ（項目フォルダ一覧）
    ========================================================= */
 function renderHome() {
   const tiles = db.folders.map(f => {
@@ -365,7 +365,7 @@ function renderHome() {
     const m = f.words.filter(w => w.mastered).length;
     const pct = n ? Math.round(m / n * 100) : 0;
     return `<div class="folder" style="--fc:${esc(f.color)}" data-open="${f.id}" role="button" tabindex="0">
-      <button class="more" data-edit-folder="${f.id}" aria-label="分野を編集">${I.more}</button>
+      <button class="more" data-edit-folder="${f.id}" aria-label="項目を編集">${I.more}</button>
       <div class="fname">${esc(f.name)}</div>
       <div class="fmeta"><span><span class="num">${n}</span>語</span><span class="bar"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span></div>
     </div>`;
@@ -377,11 +377,11 @@ function renderHome() {
     </div></header>
     <main class="home-main">
       ${db.folders.length
-        ? `<div class="home-head"><span>分野</span><span><b>${db.folders.reduce((s, f) => s + f.words.length, 0)}</b> 語</span></div>`
-        : '<div class="empty"><b>分野がまだありません</b>「＋」から、ビジネス用語・英語などの分野を作りましょう。</div>'}
+        ? `<div class="home-head"><span>項目</span><span><b>${db.folders.reduce((s, f) => s + f.words.length, 0)}</b> 語</span></div>`
+        : '<div class="empty"><b>項目がまだありません</b>「＋」から、ビジネス用語・英語などの項目を作りましょう。</div>'}
       <div class="folder-grid">
         ${tiles}
-        <button class="folder add" id="tile-add">${I.plus}<span>分野を追加</span></button>
+        <button class="folder add" id="tile-add">${I.plus}<span>項目を追加</span></button>
       </div>
     </main>`;
 
@@ -394,7 +394,7 @@ function renderHome() {
 }
 
 /* =========================================================
-   分野フォルダ画面（辞書 / ランダム）
+   項目フォルダ画面（辞書 / ランダム）
    ========================================================= */
 let searchQ = '';
 let flipped = new Set();
@@ -411,7 +411,7 @@ function renderFolder(id, tab) {
       <div class="topbar-row">
         <span style="width:40px"></span>
         <h1 class="center">${esc(f.name)}</h1>
-        <button class="icon-btn" id="btn-folder-edit" aria-label="分野を編集">${I.more}</button>
+        <button class="icon-btn" id="btn-folder-edit" aria-label="項目を編集">${I.more}</button>
       </div>
       ${tab === 'dict' ? `
       <div class="tools">
@@ -538,11 +538,13 @@ function renderList(f) {
   } else if (!words.length) {
     list.innerHTML = `<div class="empty"><b>見つかりませんでした</b>「${esc(searchQ)}」に一致する単語はありません。</div>`;
   } else {
-    list.innerHTML = `<div class="count"><b>${words.length}</b> ${q ? '件ヒット' : '語'}　・　タップで意味を表示</div>` +
+    list.innerHTML = `<div class="count"><b>${words.length}</b> ${q ? '件ヒット' : '語'}　・　タップで意味　→ 編集　← 削除</div>` +
       groups.map(g => `<section data-sec="${esc(g.k)}"><div class="section-h">${g.label === g.k || g.label === g.k + '行' ? `<span class="ch">${esc(g.k)}</span>${g.label === g.k ? '' : '行'}` : esc(g.label)}</div>${g.items.map(w => wordRow(w, mode, q)).join('')}</section>`).join('');
   }
 
+  setupSwipe(list, f);
   list.onclick = e => {
+    if (swipeJustEnded) { swipeJustEnded = false; return; } // スワイプの直後はめくらない
     const ed = e.target.closest('[data-edit]');
     if (ed) { e.stopPropagation(); wordSheet(f, f.words.find(w => w.id === ed.dataset.edit)); return; }
     const row = e.target.closest('[data-w]');
@@ -561,6 +563,59 @@ function renderList(f) {
   if (idx) {
     idx.innerHTML = groups.length > 1 ? groups.map(g => `<span data-k="${esc(g.k)}">${esc(g.k)}</span>`).join('') : '';
   }
+}
+
+/* ---------- 単語のスワイプ：右へ＝編集、左へ＝削除 ---------- */
+const SWIPE_GO = 80;
+let swipeJustEnded = false;
+function deleteWord(f, w) {
+  if (!confirm(`「${w.jp || w.en}」を削除します。よろしいですか？`)) return false;
+  f.words = f.words.filter(x => x.id !== w.id); flipped.delete(w.id);
+  save(); renderList(f); toast('削除しました');
+  return true;
+}
+function setupSwipe(list, f) {
+  if (list.dataset.swipe) return; // 一覧を作り直しても、登録は1回だけ
+  list.dataset.swipe = '1';
+  let s = null;
+  const reset = row => {
+    const inner = row.querySelector('.inner');
+    inner.style.transition = 'transform .2s ease';
+    inner.style.transform = '';
+    setTimeout(() => { row.classList.remove('swiping', 'sw-r', 'sw-l', 'sw-go'); inner.style.transition = ''; }, 200);
+  };
+  list.addEventListener('touchstart', e => {
+    const row = e.target.closest('[data-w]');
+    s = row && e.touches.length === 1 ? { row, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false } : null;
+  }, { passive: true });
+  list.addEventListener('touchmove', e => {
+    if (!s) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } // 縦スクロール
+      if (Math.abs(dx) < 10) return;
+      s.on = true; s.row.classList.add('swiping');
+    }
+    if (e.cancelable) e.preventDefault();
+    s.dx = Math.max(-140, Math.min(140, dx));
+    s.row.querySelector('.inner').style.transform = `translateX(${s.dx}px)`;
+    s.row.classList.toggle('sw-r', s.dx > 0);
+    s.row.classList.toggle('sw-l', s.dx < 0);
+    s.row.classList.toggle('sw-go', Math.abs(s.dx) >= SWIPE_GO);
+  }, { passive: false });
+  const end = () => {
+    if (!s) return;
+    const { row, dx, on } = s; s = null;
+    if (!on) return;
+    swipeJustEnded = true; setTimeout(() => { swipeJustEnded = false; }, 400);
+    const w = f.words.find(x => x.id === row.dataset.w);
+    reset(row);
+    if (!w || Math.abs(dx) < SWIPE_GO) return;
+    if (dx > 0) wordSheet(f, w);
+    else setTimeout(() => deleteWord(f, w), 220);
+  };
+  list.addEventListener('touchend', end);
+  list.addEventListener('touchcancel', () => { if (s && s.on) reset(s.row); s = null; });
 }
 
 /* ---------- 右端のインデックスバー（あ/か/さ… A/B/C…） ---------- */
@@ -755,7 +810,7 @@ function closeSheet(silent) {
   if (root) root.innerHTML = '';
 }
 
-/* ---------- 分野フォルダの追加・編集 ---------- */
+/* ---------- 項目フォルダの追加・編集 ---------- */
 function folderSheet(f) {
   const editing = !!f;
   let color = f ? f.color : FOLDER_COLORS[db.folders.length % FOLDER_COLORS.length];
@@ -763,10 +818,10 @@ function folderSheet(f) {
   openSheet(`
     <div class="sheet-head">
       <button class="link-btn cancel" data-close>キャンセル</button>
-      <h3>${editing ? '分野を編集' : '分野を追加'}</h3>
+      <h3>${editing ? '項目を編集' : '項目を追加'}</h3>
       <button class="link-btn" id="f-save">${editing ? '保存' : '追加'}</button>
     </div>
-    <div class="field"><label>分野名</label><input type="text" id="f-name" value="${esc(f ? f.name : '')}" placeholder="例：ビジネス用語、英単語、簿記…" maxlength="40"></div>
+    <div class="field"><label>項目名</label><input type="text" id="f-name" value="${esc(f ? f.name : '')}" placeholder="例：ビジネス用語、英単語、簿記…" maxlength="40"></div>
     <div class="err" id="f-err"></div>
     <div class="field"><label>フォルダの色</label>
       <div class="swatches" id="sw">
@@ -775,7 +830,7 @@ function folderSheet(f) {
       <div class="color-row" style="margin-top:8px"><span>好きな色を選ぶ</span>
         <span class="color-input" id="custom-wrap"><input type="color" id="f-custom" value="${esc(color)}"></span></div>
     </div>
-    ${editing ? `<button class="btn danger wide" id="f-del">この分野を削除</button>` : ''}
+    ${editing ? `<button class="btn danger wide" id="f-del">この項目を削除</button>` : ''}
   `, sheet => {
     const name = sheet.querySelector('#f-name');
     const paint = () => {
@@ -788,10 +843,10 @@ function folderSheet(f) {
     sheet.querySelector('[data-close]').onclick = () => closeSheet();
     sheet.querySelector('#f-save').onclick = () => {
       const n = name.value.trim();
-      if (!n) { sheet.querySelector('#f-err').textContent = '分野名を入力してください'; name.focus(); return; }
+      if (!n) { sheet.querySelector('#f-err').textContent = '項目名を入力してください'; name.focus(); return; }
       if (editing) { f.name = n; f.color = color; }
       else db.folders.push({ id: uid(), name: n, color, createdAt: Date.now(), words: [] });
-      save(); closeSheet(); render(); toast(editing ? '保存しました' : '分野を追加しました');
+      save(); closeSheet(); render(); toast(editing ? '保存しました' : '項目を追加しました');
     };
     const del = sheet.querySelector('#f-del');
     if (del) del.onclick = () => {
@@ -945,9 +1000,7 @@ function wordSheet(f, w) {
       toast(w.mastered ? '「覚えた」にしました' : '「まだ」に戻しました');
     });
     $('#w-del')?.addEventListener('click', () => {
-      if (!confirm(`「${w.jp || w.en}」を削除します。よろしいですか？`)) return;
-      f.words = f.words.filter(x => x.id !== w.id); flipped.delete(w.id);
-      save(); closeSheet(); renderList(f); toast('削除しました');
+      if (deleteWord(f, w)) closeSheet();
     });
     if (!editing) setTimeout(() => $('#w-jp').focus(), 250);
   });
@@ -1087,7 +1140,7 @@ function importData(file) {
       const d = JSON.parse(r.result);
       if (!d || !Array.isArray(d.folders)) throw new Error('bad');
       const n = d.folders.reduce((s, f) => s + (f.words || []).length, 0);
-      if (!confirm(`バックアップ（${d.folders.length}分野・${n}語）で今のデータを置き換えます。よろしいですか？`)) return;
+      if (!confirm(`バックアップ（${d.folders.length}項目・${n}語）で今のデータを置き換えます。よろしいですか？`)) return;
       localStorage.setItem(STORE_KEY, JSON.stringify(d));
       load(); applyTheme(); go('#/'); render(); toast('復元しました');
     } catch (e) { alert('このファイルは読み込めませんでした。単語帳のバックアップファイルを選んでください。'); }
