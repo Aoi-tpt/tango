@@ -600,3 +600,6 @@ details.fold[open] summary { margin-bottom: 12px; }
 .acct-row .g-btn { padding-left: 8px; padding-right: 8px; gap: 6px; }
 .acct-row .or span { white-space: nowrap; }
 @media (min-width: 700px) { .acct-row .row-btns { grid-template-columns: 1fr 1fr; } }
+/* 左右に並んだ設定は、閉じていても開いていても同じ高さにそろえる */
+.set-row { align-items: stretch; }
+.set-row > details.fold { height: 100%; box-sizing: border-box; }
