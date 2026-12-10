@@ -316,7 +316,7 @@ function go(hash, replace) {
   if (replace) { history.replaceState(null, '', hash); render(); }
   else location.hash = hash;
 }
-window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); openRows.clear(); render(); });
 
 const app = document.getElementById('app');
 function render() {
@@ -346,7 +346,6 @@ function renderHome() {
     <header class="topbar"><div class="topbar-row">
       <h1><img class="logo icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt=""><span class="brand">Word Dictionary</span></h1>
       <button class="icon-btn" id="btn-settings" aria-label="テーマ・設定">${I.gear}</button>
-      <button class="icon-btn" id="btn-add-folder" aria-label="分野を追加">${I.plus}</button>
     </div></header>
     <main class="home-main">
       ${db.folders.length
@@ -359,7 +358,6 @@ function renderHome() {
     </main>`;
 
   app.querySelector('#btn-settings').onclick = () => go('#/settings');
-  app.querySelector('#btn-add-folder').onclick = () => folderSheet();
   app.querySelector('#tile-add').onclick = () => folderSheet();
   app.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', e => {
     const ed = e.target.closest('[data-edit-folder]');
@@ -936,7 +934,7 @@ function wordSheet(f, w) {
 /* =========================================================
    テーマ・設定ページ
    ========================================================= */
-let openRows = new Set(['color']); // 開いている設定の行（色の行は最初から開いておく）
+let openRows = new Set(); // 開いている設定の行（設定ページを開いたときは全部閉じておく）
 const CHECK_SM = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
 
 function renderSettings() {
