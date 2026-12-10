@@ -434,3 +434,17 @@ details.fold[open] summary { margin-bottom: 12px; }
   .folder:hover, .btn:hover, .icon-btn:hover, .word:hover .inner { filter: brightness(.98); }
   .card { cursor: pointer; }
 }
+/* ===== 設定：折りたたみの項目（単独の行） ===== */
+.f-icon { width: 18px; height: 18px; border-radius: 5px; flex-shrink: 0; }
+
+/* ===== 下にスワイプで更新 ===== */
+.ptr {
+  position: fixed; left: 50%; top: calc(var(--head-total, 60px) - 34px); z-index: 15;
+  width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--accent-text);
+  border: 1px solid var(--border); box-shadow: 0 3px 10px rgba(60, 50, 40, .14);
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, 0); opacity: 0; pointer-events: none;
+}
+.ptr svg { width: 18px; height: 18px; }
+.ptr.ready { color: var(--on-fill); background: var(--accent-fill); border-color: var(--accent-fill); }
+.ptr.spin svg { animation: spin .7s linear infinite; }

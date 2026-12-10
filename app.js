@@ -652,6 +652,64 @@ function renderQuiz(f) {
   el.querySelector('#retry-ng')?.addEventListener('click', () => { startQuiz(f, quiz.ng.slice()); renderQuiz(f); });
   el.querySelector('#retry-all')?.addEventListener('click', () => { startQuiz(f); renderQuiz(f); });
 }
+/* ---------- 下にスワイプで更新（トップ・単語・ランダム） ----------
+   ランダム問題では、いまと別の単語から出題し直す */
+const ptr = document.createElement('div');
+ptr.className = 'ptr';
+ptr.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
+document.body.appendChild(ptr);
+const PTR_GO = 64;
+let pull = null, refreshing = false;
+function setPtr(d) {
+  ptr.style.transform = `translate(-50%, ${d}px)`;
+  ptr.style.opacity = Math.min(1, d / PTR_GO);
+  ptr.querySelector('svg').style.transform = `rotate(${d * 4}deg)`;
+  ptr.classList.toggle('ready', d >= PTR_GO);
+}
+const pageTop = () => window.scrollY + (document.getElementById('quiz')?.scrollTop || 0);
+document.addEventListener('touchstart', e => {
+  pull = null;
+  if (refreshing || e.touches.length !== 1 || route().name === 'settings' || document.querySelector('.sheet')) return;
+  if (e.target.closest('#idx, input, textarea, select') || pageTop() > 0) return;
+  pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!pull) return;
+  const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
+  if (!pull.d && Math.abs(dx) > Math.abs(dy)) { pull = null; return; } // 横スワイプは対象外
+  if (dy <= 0 || pageTop() > 0) { if (pull.d) { pull.d = 0; setPtr(0); } return; }
+  if (e.cancelable) e.preventDefault();
+  pull.d = Math.min(dy * 0.5, 110);
+  setPtr(pull.d);
+}, { passive: false });
+document.addEventListener('touchend', () => {
+  if (!pull) return;
+  const d = pull.d; pull = null;
+  if (d >= PTR_GO) refreshPage(); else setPtr(0);
+});
+document.addEventListener('touchcancel', () => { if (pull) { pull = null; setPtr(0); } });
+function refreshPage() {
+  refreshing = true;
+  ptr.classList.add('spin'); setPtr(PTR_GO);
+  setTimeout(() => {
+    const r = route();
+    if (r.name === 'folder' && r.tab === 'quiz') {
+      const f = folderById(r.id);
+      const cur = quiz && quiz.folderId === f.id ? quiz.deck[quiz.i] : null;
+      startQuiz(f);
+      if (cur && quiz.deck.length > 1 && quiz.deck[0] === cur) [quiz.deck[0], quiz.deck[1]] = [quiz.deck[1], quiz.deck[0]];
+      renderQuiz(f);
+      toast('別の単語を出しました');
+    } else {
+      load(); applyTheme(); render();
+      navigator.serviceWorker?.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+      toast('更新しました');
+    }
+    ptr.classList.remove('spin'); setPtr(0);
+    refreshing = false;
+  }, 380);
+}
+
 // パソコン用：スペース／Enter でめくる、← まだ、→ 覚えた
 document.addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, select') || document.querySelector('.sheet') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -931,30 +989,27 @@ function renderSettings() {
           ${PAPERS.map(([id, name]) => `<button class="${(s.paper || 'dot') === id ? 'on' : ''}" data-paper-set="${id}"><span class="pv" data-paper="${id}"></span>${name}</button>`).join('')}</div>`)}
       </div>
 
-      <section class="group"><h2>ホーム画面のアイコン</h2>
+      ${fold('icon', 'ホーム画面のアイコン', `<img class="f-icon icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="">背景色・テーマカラーに連動`, `
         <div class="icon-panel">
           <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="60" height="60">
           <p>背景色とテーマカラーに合わせた色になります。Safari の「共有 → ホーム画面に追加」で、この色のアイコンが追加されます。</p>
         </div>
-        <p class="note">すでに追加済みのアイコンは自動では変わりません。色を変えたいときは、ホーム画面のアイコンを削除してから追加し直してください（単語のデータは消えません）。</p>
-      </section>
+        <p class="note">すでに追加済みのアイコンは自動では変わりません。色を変えたいときは、ホーム画面のアイコンを削除してから追加し直してください（単語のデータは消えません）。</p>`)}
 
-      <section class="group"><h2>単語の自動入力</h2>
+      ${fold('af', '単語の自動入力', s.autoFill ? 'オン' : 'オフ', `
         <div class="seg">
           <button data-af="1" class="${s.autoFill ? 'on' : ''}">オン</button>
           <button data-af="0" class="${s.autoFill ? '' : 'on'}">オフ</button>
         </div>
-        <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>
-      </section>
+        <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>`)}
 
-      <section class="group"><h2>データ</h2>
+      ${fold('data', 'データのバックアップ', '保存・復元', `
         <div class="row-btns">
           <button class="btn" id="export">バックアップを保存</button>
           <button class="btn" id="import">バックアップから復元</button>
         </div>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
-        <p class="note">単語はこのiPhoneの中だけに保存されます。機種変更の前などに「バックアップを保存」でファイルに書き出しておくと安心です。</p>
-      </section>
+        <p class="note">単語はこのiPhoneの中だけに保存されます。機種変更の前などに「バックアップを保存」でファイルに書き出しておくと安心です。</p>`)}
     </main>`;
 
   const update = patch => { Object.assign(s, patch); save(); applyTheme(); renderSettings(); };
