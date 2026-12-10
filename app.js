@@ -411,7 +411,7 @@ function renderFolder(id, tab) {
     <header class="topbar" id="topbar">
       <div class="topbar-row">
         ${db.folders.length > 1 ? `<button class="icon-btn sw-folder" data-step="-1" aria-label="前の項目">${I.back}</button>` : ''}
-        <h1 class="center folder-title"><span class="fdot" style="background:${esc(f.color)}"></span><span class="ft">${esc(f.name)}</span></h1>
+        <h1 class="center folder-title"><span class="ft">${esc(f.name)}</span></h1>
         ${db.folders.length > 1 ? `<button class="icon-btn sw-folder" data-step="1" aria-label="次の項目">${I.next}</button>` : ''}
       </div>
       ${tab === 'dict' ? `
