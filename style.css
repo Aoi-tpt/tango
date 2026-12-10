@@ -478,9 +478,16 @@ details.fold[open] summary { margin-bottom: 12px; }
   position: absolute; top: 0; bottom: 0; width: 88px; z-index: 2;
   color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .1em;
 }
-.sw-act.right { right: 0; }
-.sw-act.left { left: 0; }
+.sw-act.right { right: 0; background: var(--accent-text); }
+.sw-act.left { left: 0; background: var(--danger); }
 .sw-act:active { background: rgba(0,0,0,.12); }
+/* ボタンが出ている間：色の帯はボタンの幅だけ、文字はボタンにかからないよう余白をあける */
+.word.open::before { inset: auto; top: 0; bottom: 0; width: 88px; padding: 0; }
+.word.open.sw-l::before { right: 0; }
+.word.open.sw-r::before { left: 0; }
+.word.open .inner { transition: padding .2s ease; }
+.word.open.sw-l .inner { padding-right: 98px; }
+.word.open.sw-r .inner { padding-left: 100px; }
 /* ===== 検索の下の行ジャンプ（あかさたな… / ABC…） ===== */
 .jumps {
   display: flex; gap: 4px; margin: 8px -14px -2px; padding: 0 14px 2px;

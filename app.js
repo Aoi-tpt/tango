@@ -640,7 +640,7 @@ function openSwipe(row, dir) {
   if (openRow && openRow !== row) closeSwipe();
   const inner = row.querySelector('.inner');
   inner.style.transition = 'transform .2s ease';
-  inner.style.transform = `translateX(${dir < 0 ? -SWIPE_W : SWIPE_W}px)`;
+  inner.style.transform = ''; // 文字は動かさず、ボタンの分だけ余白をあけて重ならないようにする
   row.classList.add('swiping', 'open');
   row.classList.toggle('sw-l', dir < 0); row.classList.toggle('sw-r', dir > 0);
   row.querySelector('.sw-act')?.remove();
@@ -662,8 +662,7 @@ function setupSwipe(list, f) {
   list.addEventListener('touchstart', e => {
     const row = e.target.closest('[data-w]');
     if (!row || e.touches.length !== 1 || e.target.closest('.sw-act')) { s = null; return; }
-    const base = row === openRow ? (row.classList.contains('sw-l') ? -SWIPE_W : SWIPE_W) : 0;
-    s = { row, base, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: base, on: false };
+    s = { row, base: 0, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false };
   }, { passive: true });
   list.addEventListener('touchmove', e => {
     if (!s) return;
@@ -673,6 +672,7 @@ function setupSwipe(list, f) {
       if (Math.abs(mx) < 10) return;
       s.on = true; s.row.classList.add('swiping');
       s.row.querySelector('.sw-act')?.remove();
+      s.row.classList.remove('open'); if (openRow === s.row) openRow = null;
     }
     if (e.cancelable) e.preventDefault();
     s.dx = Math.max(-130, Math.min(130, s.base + mx));
