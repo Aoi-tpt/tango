@@ -1113,45 +1113,53 @@ let askQ = '';
 const ASK_STOP = new Set(['こと', 'する', 'もの', 'ため', 'ある', 'いる', 'です', 'ます', 'など', 'よう', 'られ', 'れる',
   'して', 'した', 'ない', 'その', 'この', 'すこ', 'とき', 'ので', 'から', 'まで', 'ての', 'てい', 'のこ', 'とを', 'をす']);
 const askClean = s => norm(s).replace(/[\s、。，．,.!?！？「」『』（）()［］\[\]・:：;；\/／〜~"'“”]/g, '');
+// スペースで区切った言葉は、それぞれ別のキーワードとして扱う
+const askTerms = s => (s || '').split(/[\s　]+/).map(askClean).filter(Boolean);
 function askGrams(s) {
-  const t = askClean(s);
-  if (t.length === 1) return [t];
   const g = [];
-  for (let i = 0; i < t.length - 1; i++) g.push(t.slice(i, i + 2));
+  askTerms(s).forEach(t => {
+    if (t.length === 1) g.push(t);
+    for (let i = 0; i < t.length - 1; i++) g.push(t.slice(i, i + 2));
+  });
   return g;
 }
 function askSearch(q) {
   const all = [];
   db.folders.forEach(f => f.words.forEach(w => all.push({ f, w,
-    mean: new Set(askGrams(w.meaning)), other: new Set(askGrams([w.jp, w.reading, w.en].join(' '))), meanText: askClean(w.meaning) })));
+    mean: new Set(askGrams(w.meaning)), other: new Set(askGrams([w.jp, w.reading, w.en].join(' '))),
+    meanText: askClean(w.meaning), otherText: askClean([w.jp, w.reading, w.en].join(' ')) })));
+  const terms = [...new Set(askTerms(q))];
   let Q = [...new Set(askGrams(q))].filter(g => !ASK_STOP.has(g));
   if (!Q.length) Q = [...new Set(askGrams(q))];
-  if (!Q.length || !all.length) return [];
+  if (!terms.length || !all.length) return [];
   // みんなの意味によく出る文字の組み合わせほど軽く、珍しいものほど重く数える
   const df = new Map(), seen = new Set();
   all.forEach(x => { x.mean.forEach(g => df.set(g, (df.get(g) || 0) + 1)); x.mean.forEach(g => seen.add(g)); x.other.forEach(g => seen.add(g)); });
   const wt = g => Math.log(1 + all.length / (1 + (df.get(g) || 0)));
   // どの単語にも出てこない言い回し（「上司に」など）は、点を下げる理由にしない
   const known = Q.filter(g => seen.has(g));
-  if (!known.length) return [];
   const total = known.reduce((s, g) => s + wt(g), 0);
-  const cover = Math.sqrt(known.length / Q.length);
+  const cover = Q.length ? Math.sqrt(known.length / Q.length) : 0;
   const whole = askClean(q);
+  const marks = [...new Set([...Q, ...terms])];
   return all.map(x => {
     let hit = 0;
     known.forEach(g => { hit += wt(g) * (x.mean.has(g) ? 1 : x.other.has(g) ? 0.5 : 0); });
-    let score = hit / total * cover;
+    let score = total ? hit / total * cover : 0;
     if (whole.length >= 2 && x.meanText.includes(whole)) score += 0.5;
-    return { ...x, score, Q: new Set(Q) };
+    // キーワードがそのまま入っている単語は高く（意味に入っていれば満点、単語・よみ・英語なら少し低く）
+    const found = terms.reduce((s, t) => s + (x.meanText.includes(t) ? 1 : x.otherText.includes(t) ? 0.8 : 0), 0);
+    score += 0.6 * found / terms.length;
+    return { ...x, score, marks };
   }).filter(x => x.score >= 0.25).sort((a, b) => b.score - a.score).slice(0, 10);
 }
 // 意味の中で、入力と重なった文字に印をつける
-function askMark(text, Q) {
+function askMark(text, marks) {
   text = text || '';
   const t = toHira(text.normalize('NFKC').toLowerCase());
   if (t.length !== text.length) return esc(text);
   const on = new Array(text.length).fill(false);
-  for (let i = 0; i < t.length - 1; i++) if (Q.has(t.slice(i, i + 2))) { on[i] = on[i + 1] = true; }
+  marks.forEach(m => { for (let i = t.indexOf(m); i >= 0; i = t.indexOf(m, i + 1)) for (let k = 0; k < m.length; k++) on[i + k] = true; });
   let out = '', open = false;
   for (let i = 0; i < text.length; i++) {
     if (on[i] && !open) { out += '<mark>'; open = true; }
@@ -1159,16 +1167,14 @@ function askMark(text, Q) {
     out += esc(text[i]);
   }
   return out + (open ? '</mark>' : '');
-}
-function renderAsk() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+}function renderAsk() {
   const count = db.folders.reduce((s, f) => s + f.words.length, 0);
   app.innerHTML = `
     <header class="topbar" id="topbar"><div class="topbar-row"><h1 class="center">逆引き</h1></div></header>
     <main class="ask">
       <div class="ask-box">
-        <textarea id="ask-q" rows="2" placeholder="意味や説明を入れてください（例：会議で話し合う予定の一覧）" enterkeyhint="search">${esc(askQ)}</textarea>
-        ${SR ? `<button class="ask-mic" id="ask-mic" aria-label="声で入力">${I.mic}</button>` : ''}
+        <textarea id="ask-q" rows="2" placeholder="意味・説明・キーワードを入れてください（例：会議 予定）" enterkeyhint="search">${esc(askQ)}</textarea>
+        <button class="btn primary ask-go" id="ask-go">${I.search}<span>検索</span></button>
       </div>
       <div id="ask-res"></div>
     </main>`;
@@ -1177,7 +1183,7 @@ function renderAsk() {
   const show = () => {
     askQ = q.value;
     if (!count) { res.innerHTML = '<div class="empty"><b>単語がまだありません</b>辞書に単語を追加すると、ここで探せます。</div>'; return; }
-    if (!askClean(askQ)) { res.innerHTML = `<p class="ask-hint">意味・説明・使う場面などを入れると、当てはまりそうな単語を<b>全部の項目（${count}語）</b>から探します。うろ覚えの言い方でも大丈夫です。</p>`; return; }
+    if (!askClean(askQ)) { res.innerHTML = `<p class="ask-hint">意味・説明・使う場面などを入れると、当てはまりそうな単語を探します。うろ覚えの言い方や、スペースで区切ったキーワードでも探せます。</p>`; return; }
     const hits = askSearch(askQ);
     if (!hits.length) { res.innerHTML = '<div class="empty"><b>見つかりませんでした</b>別の言い方や、短いことばで試してみてください。</div>'; return; }
     res.innerHTML = `<div class="ask-count">当てはまりそうな単語 ${hits.length}件</div>` + hits.map((x, i) => {
@@ -1186,7 +1192,7 @@ function renderAsk() {
       return `<button class="ask-item ${i === 0 ? 'top' : ''}" data-f="${x.f.id}" data-w="${w.id}">
         <span class="ask-head"><span class="ask-word">${esc(main)}</span><span class="ask-folder" style="--fc:${esc(x.f.color)}">${esc(x.f.name)}</span></span>
         ${sub ? `<span class="ask-sub">${esc(sub)}</span>` : ''}
-        <span class="ask-mean">${w.meaning ? askMark(w.meaning, x.Q) : '（意味が未入力です）'}</span></button>`;
+        <span class="ask-mean">${w.meaning ? askMark(w.meaning, x.marks) : '（意味が未入力です）'}</span></button>`;
     }).join('');
   };
   let t = 0;
@@ -1203,17 +1209,7 @@ function renderAsk() {
     db.settings.sort = w.jp ? 'jp' : 'en'; save();
     go('#/f/' + f.id);
   });
-  // 声で入力（対応している端末だけ）
-  app.querySelector('#ask-mic')?.addEventListener('click', e => {
-    const btn = e.currentTarget;
-    if (btn.classList.contains('on')) { btn._rec?.stop(); return; }
-    const rec = new SR();
-    rec.lang = 'ja-JP'; rec.interimResults = true;
-    rec.onresult = ev => { q.value = [...ev.results].map(r => r[0].transcript).join(''); show(); };
-    rec.onend = () => btn.classList.remove('on');
-    rec.onerror = () => { btn.classList.remove('on'); toast('音声入力を使えませんでした'); };
-    btn._rec = rec; btn.classList.add('on'); rec.start();
-  });
+  app.querySelector('#ask-go').onclick = () => { q.blur(); show(); };
   show();
   measureHead();
 }
