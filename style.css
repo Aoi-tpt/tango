@@ -473,7 +473,14 @@ details.fold[open] summary { margin-bottom: 12px; }
 }
 .word.sw-r::before { content: '削除'; justify-content: flex-start; background: var(--danger); }
 .word.sw-l::before { content: '編集'; justify-content: flex-end; background: var(--accent-text); }
-.word.sw-go::before { opacity: 1; }
+.word.open::before { opacity: 1; color: transparent; }
+.sw-act {
+  position: absolute; top: 0; bottom: 0; width: 88px; z-index: 2;
+  color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .1em;
+}
+.sw-act.right { right: 0; }
+.sw-act.left { left: 0; }
+.sw-act:active { background: rgba(0,0,0,.12); }
 /* ===== 検索の下の行ジャンプ（あかさたな… / ABC…） ===== */
 .jumps {
   display: flex; gap: 4px; margin: 8px -14px -2px; padding: 0 14px 2px;

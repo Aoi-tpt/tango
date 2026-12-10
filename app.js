@@ -555,6 +555,7 @@ function renderList(f) {
   setupSwipe(list, f);
   list.onclick = e => {
     if (swipeJustEnded) { swipeJustEnded = false; return; } // スワイプの直後はめくらない
+    if (openRow) { closeSwipe(); return; } // ボタンが出ているときのタップは閉じるだけ
     const ed = e.target.closest('[data-edit]');
     if (ed) { e.stopPropagation(); wordSheet(f, f.words.find(w => w.id === ed.dataset.edit)); return; }
     const row = e.target.closest('[data-w]');
@@ -616,59 +617,92 @@ window.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-/* ---------- 単語のスワイプ：左へ＝編集、右へ＝削除 ---------- */
-const SWIPE_GO = 80;
-let swipeJustEnded = false;
+/* ---------- 単語のスワイプ：左へ＝「編集」、右へ＝「削除」のボタンが出る ----------
+   スワイプで開いたボタンをタップしたときだけ実行する。ほかをタップすると閉じる */
+const SWIPE_OPEN = 50, SWIPE_W = 88;
+let swipeJustEnded = false, openRow = null;
 function deleteWord(f, w) {
   if (!confirm(`「${w.jp || w.en}」を削除します。よろしいですか？`)) return false;
   f.words = f.words.filter(x => x.id !== w.id); flipped.delete(w.id);
   save(); renderList(f); toast('削除しました');
   return true;
 }
+function closeSwipe(row = openRow) {
+  if (!row) return;
+  const inner = row.querySelector('.inner');
+  inner.style.transition = 'transform .2s ease';
+  inner.style.transform = '';
+  row.querySelector('.sw-act')?.remove();
+  if (openRow === row) openRow = null;
+  setTimeout(() => { if (openRow !== row) { row.classList.remove('swiping', 'sw-r', 'sw-l', 'open'); inner.style.transition = ''; } }, 200);
+}
+function openSwipe(row, dir) {
+  if (openRow && openRow !== row) closeSwipe();
+  const inner = row.querySelector('.inner');
+  inner.style.transition = 'transform .2s ease';
+  inner.style.transform = `translateX(${dir < 0 ? -SWIPE_W : SWIPE_W}px)`;
+  row.classList.add('swiping', 'open');
+  row.classList.toggle('sw-l', dir < 0); row.classList.toggle('sw-r', dir > 0);
+  row.querySelector('.sw-act')?.remove();
+  const b = document.createElement('button');
+  b.className = 'sw-act ' + (dir < 0 ? 'right' : 'left');
+  b.dataset.act = dir < 0 ? 'edit' : 'del';
+  b.textContent = dir < 0 ? '編集' : '削除';
+  row.appendChild(b);
+  openRow = row;
+  setTimeout(() => { inner.style.transition = ''; }, 200);
+}
+// 開いた行の外をタップしたら閉じる
+document.addEventListener('touchstart', e => { if (openRow && !openRow.contains(e.target)) closeSwipe(); }, { passive: true });
+document.addEventListener('mousedown', e => { if (openRow && !openRow.contains(e.target)) closeSwipe(); });
 function setupSwipe(list, f) {
   if (list.dataset.swipe) return; // 一覧を作り直しても、登録は1回だけ
   list.dataset.swipe = '1';
   let s = null;
-  const reset = row => {
-    const inner = row.querySelector('.inner');
-    inner.style.transition = 'transform .2s ease';
-    inner.style.transform = '';
-    setTimeout(() => { row.classList.remove('swiping', 'sw-r', 'sw-l', 'sw-go'); inner.style.transition = ''; }, 200);
-  };
   list.addEventListener('touchstart', e => {
     const row = e.target.closest('[data-w]');
-    s = row && e.touches.length === 1 ? { row, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false } : null;
+    if (!row || e.touches.length !== 1 || e.target.closest('.sw-act')) { s = null; return; }
+    const base = row === openRow ? (row.classList.contains('sw-l') ? -SWIPE_W : SWIPE_W) : 0;
+    s = { row, base, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: base, on: false };
   }, { passive: true });
   list.addEventListener('touchmove', e => {
     if (!s) return;
-    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    const mx = e.touches[0].clientX - s.x, my = e.touches[0].clientY - s.y;
     if (!s.on) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } // 縦スクロール
-      if (Math.abs(dx) < 10) return;
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { s = null; return; } // 縦スクロール
+      if (Math.abs(mx) < 10) return;
       s.on = true; s.row.classList.add('swiping');
+      s.row.querySelector('.sw-act')?.remove();
     }
     if (e.cancelable) e.preventDefault();
-    s.dx = Math.max(-140, Math.min(140, dx));
+    s.dx = Math.max(-130, Math.min(130, s.base + mx));
     s.row.querySelector('.inner').style.transform = `translateX(${s.dx}px)`;
     s.row.classList.toggle('sw-r', s.dx > 0);
     s.row.classList.toggle('sw-l', s.dx < 0);
-    s.row.classList.toggle('sw-go', Math.abs(s.dx) >= SWIPE_GO);
   }, { passive: false });
   const end = () => {
     if (!s) return;
     const { row, dx, on } = s; s = null;
     if (!on) return;
     swipeJustEnded = true; setTimeout(() => { swipeJustEnded = false; }, 400);
-    const w = f.words.find(x => x.id === row.dataset.w);
-    reset(row);
-    if (!w || Math.abs(dx) < SWIPE_GO) return;
-    if (dx < 0) wordSheet(f, w);
-    else setTimeout(() => deleteWord(f, w), 220);
+    if (Math.abs(dx) >= SWIPE_OPEN) openSwipe(row, dx < 0 ? -1 : 1);
+    else { if (openRow === row) openRow = null; closeSwipe(row); }
   };
   list.addEventListener('touchend', end);
-  list.addEventListener('touchcancel', () => { if (s && s.on) reset(s.row); s = null; });
+  list.addEventListener('touchcancel', () => { if (s && s.on) closeSwipe(s.row); s = null; });
+  // 出てきた「編集」「削除」をタップしたときだけ実行
+  list.addEventListener('click', e => {
+    const b = e.target.closest('.sw-act');
+    if (!b) return;
+    e.stopPropagation();
+    const row = b.closest('[data-w]');
+    const w = f.words.find(x => x.id === row.dataset.w);
+    closeSwipe(row);
+    if (!w) return;
+    if (b.dataset.act === 'edit') wordSheet(f, w);
+    else setTimeout(() => deleteWord(f, w), 120);
+  }, true);
 }
-
 /* =========================================================
    ランダム問題モード
    ========================================================= */
