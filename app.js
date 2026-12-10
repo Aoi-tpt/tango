@@ -1274,19 +1274,21 @@ function renderSettings() {
             <span class="fo-sample" style="font-family:${esc(fontFamily(f))}">${FONT_SAMPLE}</span></button>`; }).join('')}</div>`)}
       </div>
 
-      ${fold('icon', 'ホーム画面のアイコン', `<img class="f-icon icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="">背景色・テーマカラーに連動`, `
+      <div class="set-row tool-row">
+      ${fold('tool', 'ホーム画面のアイコン', `<img class="f-icon icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="">色に連動`, `
         <div class="icon-panel">
           <img class="icon-preview" src="${esc(document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'))}" alt="いまのアイコン" width="60" height="60">
           <p>背景色とテーマカラーに合わせた色になります。Safari の「共有 → ホーム画面に追加」で、この色のアイコンが追加されます。</p>
         </div>
         <p class="note">すでに追加済みのアイコンは自動では変わりません。色を変えたいときは、ホーム画面のアイコンを削除してから追加し直してください（単語のデータは消えません）。</p>`)}
 
-      ${fold('af', '単語の自動入力', s.autoFill ? 'オン' : 'オフ', `
+      ${fold('tool', '単語の自動入力', s.autoFill ? 'オン' : 'オフ', `
         <div class="seg">
           <button data-af="1" class="${s.autoFill ? 'on' : ''}">オン</button>
           <button data-af="0" class="${s.autoFill ? '' : 'on'}">オフ</button>
         </div>
         <p class="note">オンにすると、単語を入れたときに英訳／和訳と意味（日本語版 Wikipedia の要約）を空欄に自動で入れます。調べるために、入力した単語だけを翻訳サービス（MyMemory）と Wikipedia に送ります。オフでも、追加画面の「自動で調べる」ボタンを押したときだけ調べられます。</p>`)}
+      </div>
 
       <div class="set-row acct-row">
       ${fold('acct', 'アカウント・同期', cloudSummary(), `<div class="cl-panel">${cloudPanel()}</div>`)}

@@ -603,3 +603,7 @@ details.fold[open] summary { margin-bottom: 12px; }
 /* 左右に並んだ設定は、閉じていても開いていても同じ高さにそろえる */
 .set-row { align-items: stretch; }
 .set-row > details.fold { height: 100%; box-sizing: border-box; }
+/* アイコンと自動入力を左右に並べる（狭い列ではアイコンの説明を下に） */
+.tool-row .icon-panel { flex-direction: column; align-items: flex-start; gap: 10px; }
+.tool-row .seg { flex-wrap: wrap; }
+@media (min-width: 700px) { .tool-row .icon-panel { flex-direction: row; align-items: center; } }
